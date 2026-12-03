@@ -42,7 +42,7 @@ function newState() {
     log: [{ d: 1, t: '07:00', txt: '통장 개설 (초기 자금)', amt: 500000 }],
     news: [], garden: [null, null, null], fishBag: [], cat: 0,
     flags: {}, stats: { jobPay: 0, stockProfit: 0, fish: 0 },
-    pos: null, won: false, weather: 'sun', unread: 0,
+    pos: null, won: false, weather: 'sun', unread: 0, inv: {}, friends: {}, look: null,
   };
 }
 let S = newState();
@@ -74,3 +74,8 @@ function spend(amt, txt, icon) {
 }
 function useEnergy(n) { if (S.energy < n) { UI.toast('😵', `체력이 부족해요 (${n} 필요). 집에서 자거나 먹어요`); return false; } S.energy -= n; UI.hud(); return true; }
 function gainEnergy(n) { S.energy = clamp(S.energy + n, 0, S.maxEnergy); UI.hud(); }
+
+// ===================== 설정 (새 게임을 해도 유지) =====================
+const OPT_KEY = 'stockcity_opt';
+const OPT = Object.assign({ sens: 1, vol: 0.8, news: true, fov: 72, shadows: true, bob: true, invert: false }, (() => { try { return JSON.parse(localStorage.getItem(OPT_KEY)) || {}; } catch (e) { return {}; } })());
+function saveOpt() { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPT)); } catch (e) {} }

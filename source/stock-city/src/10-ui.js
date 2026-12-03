@@ -54,10 +54,11 @@ const UI = (() => {
   // ---------- 모달 ----------
   let onClose = null;
   U.openModal = (title, html, close, cls) => {
-    $('mTitle').innerHTML = title; $('mBody').innerHTML = html; $('mBody').className = 'mb ' + (cls || ''); $('modal').classList.remove('hidden'); G.modalOpen = true; onClose = close || null;
+    $('mTitle').innerHTML = title; $('mBody').innerHTML = html; $('mBody').className = 'mb ' + (cls || ''); $('modal').className = cls === 'side' ? 'side' : ''; G.modalOpen = true; onClose = close || null;
+    try { document.exitPointerLock(); } catch (e) {}
     if (G.phoneOpen) U.togglePhone();
   };
-  U.closeModal = () => { if (!G.modalOpen) return; $('modal').classList.add('hidden'); G.modalOpen = false; const f = onClose; onClose = null; f && f(); };
+  U.closeModal = () => { if (G.talkOpen) return TALK.close(); if (!G.modalOpen) return; $('modal').classList.add('hidden'); G.modalOpen = false; const f = onClose; onClose = null; f && f(); };
   U.alert = (title, html) => U.openModal(title, html + '<div style="text-align:right;margin-top:12px"><button class="btn" onclick="UI.closeModal()">확인</button></div>');
   U.confirm = (msg, yes) => { U.openModal('확인', `<p style="font-size:15px">${msg}</p><div class="choice"><button class="btn gray" id="cNo">아니요</button><button class="btn" id="cYes">네</button></div>`); $('cNo').onclick = () => U.closeModal(); $('cYes').onclick = () => { U.closeModal(); yes(); }; };
   U.choose = (title, opts) => {
@@ -67,11 +68,12 @@ const UI = (() => {
   // ---------- 휴대폰 ----------
   const APPS = [
     ['stock', '주식', '📈', 'linear-gradient(135deg,#ff6b6b,#c92a2a)'], ['news', '뉴스', '📰', 'linear-gradient(135deg,#4dabf7,#1864ab)'], ['wallet', '지갑', '💳', 'linear-gradient(135deg,#ffd43b,#f08c00)'], ['estate', '부동산', '🏠', 'linear-gradient(135deg,#69db7c,#2b8a3e)'],
-    ['car', '차량', '🚗', 'linear-gradient(135deg,#adb5bd,#495057)'], ['map', '지도', '🗺️', 'linear-gradient(135deg,#63e6be,#0ca678)'], ['job', '알바', '👷', 'linear-gradient(135deg,#ffa94d,#e8590c)'], ['set', '설정', '⚙️', 'linear-gradient(135deg,#868e96,#343a40)'],
+    ['car', '차량', '🚗', 'linear-gradient(135deg,#adb5bd,#495057)'], ['map', '지도', '🗺️', 'linear-gradient(135deg,#63e6be,#0ca678)'], ['job', '알바', '👷', 'linear-gradient(135deg,#ffa94d,#e8590c)'], ['bag', '가방', '🎒', 'linear-gradient(135deg,#e599f7,#ae3ec9)'], ['friends', '친구', '💕', 'linear-gradient(135deg,#ffa8a8,#e03131)'], ['set', '설정', '⚙️', 'linear-gradient(135deg,#868e96,#343a40)'],
   ];
   U.togglePhone = () => {
     if (G.modalOpen) return;
     G.phoneOpen = !G.phoneOpen; $('phone').classList.toggle('hidden', !G.phoneOpen);
+    if (G.phoneOpen) { try { document.exitPointerLock(); } catch (e) {} }
     if (G.phoneOpen) { U.app = null; renderHome(); }
   };
   function renderHome() {
@@ -97,7 +99,21 @@ const UI = (() => {
     else if (id === 'car') renderCars();
     else if (id === 'map') renderMap();
     else if (id === 'job') renderJobApp();
-    else if (id === 'set') { A.innerHTML = `<div class="scr">${hd('⚙️ 설정')}<div class="sec"><button class="btn" style="width:100%;margin-bottom:8px" id="sv">💾 지금 저장하기</button><button class="btn gray" style="width:100%;margin-bottom:8px" id="snd">🔊 소리 ${WORLD.soundOn ? '끄기' : '켜기'}</button><button class="btn red" style="width:100%" id="nw">🔄 처음부터 새로 시작</button><p class="sub" style="color:#7a8396">자고 일어날 때마다 자동 저장돼요.<br>조작: WASD 이동 · Shift 달리기 · E 상호작용(꾹 누르기) · F 탈것 · P 휴대폰 · M 지도</p></div></div>`; $('sv').onclick = () => saveGame(); $('snd').onclick = () => { WORLD.soundOn = !WORLD.soundOn; U.openApp('set'); }; $('nw').onclick = () => U.confirm('정말 처음부터 시작할까요? 저장된 게임이 지워져요', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); }); }
+    else if (id === 'bag') {
+      const ks = Object.keys(S.inv).filter((k) => S.inv[k] > 0);
+      A.innerHTML = `<div class="scr">${hd('🎒 가방')}<div class="sec">${ks.length ? ks.map((k) => { const v = TALK.ITEMS[k]; return `<div class="row"><span style="font-size:26px">${v.em}</span><div class="grow"><div class="nm">${k} × ${S.inv[k]}</div><div class="sub">${v.eat ? '먹으면 체력 +' + v.eat : v.gift ? '선물하면 친밀도 +' + v.gift : '긁어 보기!'}</div></div>${v.eat || v.lotto ? `<button class="btn" data-use="${k}">${v.lotto ? '긁기' : '먹기'}</button>` : ''}</div>`; }).join('') : '<p>비어 있어요. 냥이마트에서 물건을 사요!</p>'}${S.fishBag.length ? `<div class="row"><span style="font-size:26px">🐟</span><div class="grow"><div class="nm">물고기 ${S.fishBag.length}마리</div><div class="sub">${S.fishBag.map((f) => f.name).join(', ')}</div></div></div>` : ''}<p class="sub" style="color:#7a8396">시민에게 말을 걸어 「선물 주기」를 하면 친해져요. 부탁받은 물건도 여기 있어야 해요.</p></div></div>`;
+      A.querySelectorAll('[data-use]').forEach((b) => (b.onclick = () => { TALK.useItem(b.dataset.use); U.openApp('bag'); }));
+    }
+    else if (id === 'friends') {
+      const list = Object.entries(S.friends).filter(([, f]) => f.f > 0).sort((a, b) => b[1].f - a[1].f);
+      A.innerHTML = `<div class="scr">${hd('💕 친구 목록')}<div class="sec">${list.length ? list.map(([id, f]) => `<div class="row"><div class="grow"><div class="nm">${esc(f.name || id)}</div><div class="sub">${f.f >= 10 ? '👑 베프' : f.f >= 5 ? '😊 친구' : '🙂 아는 사이'} · 친밀도 ${f.f}${f.req ? ` · 부탁: ${f.req.item} (${won(f.req.reward)})` : ''}</div></div><span>${'❤️'.repeat(Math.min(5, Math.floor(f.f / 2)))}</span></div>`).join('') : '<p>아직 친구가 없어요. 길에서 시민에게 E로 말을 걸어 봐요!</p>'}<p class="sub" style="color:#7a8396">매일 인사하면 친밀도 +1, 선물·부탁을 들어주면 더 올라요. 친밀도 5: 용돈, 10: 베프 (주식 소문이 더 정확해져요)</p></div></div>`;
+    }
+    else if (id === 'set') { const sl = (k, label, min, max, step, fmt) => `<div class="row" style="flex-direction:column;align-items:stretch"><div style="display:flex;justify-content:space-between"><b>${label}</b><span id="v_${k}">${fmt(OPT[k])}</span></div><input type="range" min="${min}" max="${max}" step="${step}" value="${OPT[k]}" data-k="${k}" style="width:100%"></div>`;
+      const tg = (k, label, desc) => `<div class="row"><div class="grow"><div class="nm">${label}</div><div class="sub">${desc}</div></div><button class="btn ${OPT[k] ? 'green' : 'gray'}" data-t="${k}">${OPT[k] ? '켜짐' : '꺼짐'}</button></div>`;
+      A.innerHTML = `<div class="scr">${hd('⚙️ 설정')}<div class="sec">${sl('sens', '🖱️ 마우스 감도', 0.2, 3, 0.1, (v) => (+v).toFixed(1) + '배')}${sl('vol', '🔊 소리 크기', 0, 1, 0.05, (v) => Math.round(v * 100) + '%')}${sl('fov', '👀 시야각 (FOV)', 55, 100, 1, (v) => v + '°')}
+        ${tg('news', '📰 주식 속보 알림', '회사에 일이 생기면 화면에 뜨는 알림 (꺼도 뉴스 앱·전광판엔 나와요)')}${tg('bob', '🚶 걸을 때 화면 흔들림', '어지러우면 꺼요')}${tg('invert', '↕️ 마우스 위아래 반전', '')}${tg('shadows', '🌗 그림자', '꺼면 더 빨라져요 (느린 컴퓨터·폰)')}
+        <button class="btn" style="width:100%;margin:8px 0" id="sv">💾 지금 저장하기</button><button class="btn red" style="width:100%" id="nw">🔄 처음부터 새로 시작</button><p class="sub" style="color:#7a8396">자고 일어날 때마다 자동 저장돼요.<br>조작: 화면 클릭 후 마우스로 둘러보기 · WASD 이동 · Shift 달리기 · Space 점프 · 클릭 공격 · 1~5 무기 · R 장전 · E 상호작용(꾹)·말 걸기 · F 차 타기/뺏기 · P 휴대폰 · M 지도 · I 가방 · G 춤</p></div></div>`; $('sv').onclick = () => saveGame(); A.querySelectorAll('input[data-k]').forEach((r) => (r.oninput = () => { OPT[r.dataset.k] = +r.value; const f = { sens: (v) => (+v).toFixed(1) + '배', vol: (v) => Math.round(v * 100) + '%', fov: (v) => v + '°' }[r.dataset.k]; $('v_' + r.dataset.k).textContent = f(r.value); saveOpt(); }));
+      A.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { const k = b.dataset.t; OPT[k] = !OPT[k]; saveOpt(); if (k === 'shadows') G.renderer.shadowMap.enabled = OPT.shadows, G.scene.traverse((o) => o.material && (o.material.needsUpdate = true)); U.openApp('set'); })); $('nw').onclick = () => U.confirm('정말 처음부터 시작할까요? 저장된 게임이 지워져요', () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} location.reload(); }); }
     const b = $('back'); if (b) b.onclick = () => (U.app === 'stock' && U.stockSel ? (U.stockSel = null, U.openApp('stock')) : renderHome());
   };
   // ---------- 주식 앱 ----------
@@ -174,7 +190,7 @@ const UI = (() => {
   U.setWaypoint = (p, name) => { if (!p) return; G.waypoint = { x: p.x, z: p.z, name, area: 'city' }; U.objective(); U.toast('📍', `${name}(으)로 길 안내를 시작해요`); if (G.phoneOpen) U.togglePhone(); };
   function places() {
     const h = HOMES.get(S.home);
-    return [['🏠 우리 집', CITY.spot[h.spot]], ['🏪 편의점', CITY.spot.store], ['🍗 번개 치킨', CITY.spot.restaurant], ['🚿 손세차', CITY.spot.carwash.office], ['📦 물류센터', CITY.spot.warehouse], ['🎣 부두', CITY.spot.pier], ['🐟 수산 시장', CITY.spot.fishmarket], ['🏛️ 시청 광장', { x: CITY.zones.plaza.x, z: CITY.zones.plaza.z + 12 }], ['🌳 공원', CITY.zones.park], ['🏙️ 스카이 타워', CITY.spot.tower]];
+    return [['🏠 우리 집', CITY.spot[h.spot]], ['🏪 편의점', CITY.spot.store], ['🍗 번개 치킨', CITY.spot.restaurant], ['🚿 손세차', CITY.spot.carwash.office], ['📦 물류센터', CITY.spot.warehouse], ['🎣 부두', CITY.spot.pier], ['🐟 수산 시장', CITY.spot.fishmarket], ['🏛️ 시청 광장', { x: CITY.zones.plaza.x, z: CITY.zones.plaza.z + 12 }], ['🌳 공원', CITY.zones.park], ['🏙️ 스카이 타워', CITY.spot.tower], ['🏦 은행', CITY.spot.bank], ['🔫 총포사', CITY.spot.gunshop], ['🏥 병원', CITY.spot.hospital], ['🚓 경찰서', CITY.spot.police], ['🚗 자동차 매장', CITY.spot.dealer]];
   }
   function renderMap() {
     const A = $('appArea');
@@ -186,14 +202,15 @@ const UI = (() => {
     drawMap();
   }
   function drawMap() {
-    const cv = $('mapc'); if (!cv) return; const g = cv.getContext('2d'), W = 600, sc = W / 540, X = (x) => (x + 270) * sc, Y = (z) => (z + 250) * sc;
+    const cv = $('mapc'); if (!cv) return; const g = cv.getContext('2d'), W = 600, sc = W / 860, X = (x) => (x + 430) * sc, Y = (z) => (z + 560) * sc;
     g.fillStyle = '#6f9a4e'; g.fillRect(0, 0, W, W);
     g.fillStyle = '#2f86c8'; g.fillRect(0, Y(234), W, W); g.fillStyle = '#e6d3a0'; g.fillRect(0, Y(202), W, Y(234) - Y(202));
-    g.fillStyle = '#3b3e44'; g.fillRect(X(-202), Y(-202), 404 * sc, 404 * sc);
-    for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) { const b = CITY.bc(i, j); g.fillStyle = '#b7b5ae'; g.fillRect(X(b.x - 22), Y(b.z - 22), 44 * sc, 44 * sc); }
+    const hw = CITY.hw; g.strokeStyle = '#34373c'; g.lineWidth = 18 * sc; g.strokeRect(X(hw.x0), Y(hw.z0), (hw.x1 - hw.x0) * sc, (hw.z1 - hw.z0) * sc);
+    g.fillStyle = '#3b3e44'; g.fillRect(X(CITY.RX0), Y(CITY.RZ0), (CITY.RX1 - CITY.RX0) * sc, (CITY.RZ1 - CITY.RZ0) * sc);
+    for (let i = CITY.I0; i <= CITY.I1; i++) for (let j = CITY.J0; j <= CITY.J1; j++) { const b = CITY.bc(i, j); g.fillStyle = '#b7b5ae'; g.fillRect(X(b.x - 22), Y(b.z - 22), 44 * sc, 44 * sc); }
     g.fillStyle = '#6fae4a'; const pk = CITY.zones.park; g.fillRect(X(pk.x - 21), Y(pk.z - 21), 42 * sc, 42 * sc);
     g.fillStyle = '#8a6a4a'; g.fillRect(X(18), Y(222), 4 * sc, 70 * sc);
-    g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold 16px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const co of MARKET.co) { const h = CITY.hq[co.code]; g.fillStyle = '#' + co.color.toString(16).padStart(6, '0'); g.fillRect(X(h.x - 13), Y(h.z - 13), 26 * sc, 26 * sc); g.fillText(co.emoji, X(h.x), Y(h.z)); }
     for (const [n, p] of places()) { g.fillText(n.split(' ')[0], X(p.x), Y(p.z - 4)); }
     const pp = PLAYER.obj.position; if (G.area === 'city') { g.save(); g.translate(X(pp.x), Y(pp.z)); g.rotate(-PLAYER.yaw + Math.PI); g.fillStyle = '#ff3b5c'; g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 10); g.lineTo(-10, 10); g.fill(); g.restore(); }

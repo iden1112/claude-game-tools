@@ -18,9 +18,15 @@ const HOMES = (() => {
   H.vehicles = [
     { id: 'bike', name: '중고 자전거', price: 150000, speed: 11, emoji: '🚲', desc: '걷는 것보다 2배 빨라요' },
     { id: 'kick', name: '전동 킥보드', price: 600000, speed: 15, emoji: '🛴', desc: '배달 알바에 딱!' },
-    { id: 'car', name: '경차 "콩이"', price: 15000000, speed: 24, emoji: '🚙', desc: '귀여운 경차' },
-    { id: 'suv', name: 'SUV "곰돌이"', price: 45000000, speed: 28, emoji: '🚐', desc: '튼튼한 SUV' },
-    { id: 'sports', name: '스포츠카 "번개"', price: 180000000, speed: 40, emoji: '🏎️', desc: '도시에서 제일 빠른 차' },
+    { id: 'car', type: 'car', color: 0x9ad0f5, name: '경차 "콩이"', price: 12000000, speed: 22, emoji: '🚙', desc: '귀여운 경차' },
+    { id: 'hatch', type: 'hatch', color: 0xf08c00, name: '해치백 "귤"', price: 18000000, speed: 24, emoji: '🚗', desc: '작고 날쌘 차' },
+    { id: 'sedan', type: 'sedan', color: 0x495057, name: '세단 "점잖이"', price: 30000000, speed: 26, emoji: '🚘', desc: '무난한 세단' },
+    { id: 'pickup', type: 'pickup', color: 0x8a5a32, name: '픽업트럭 "농부"', price: 38000000, speed: 26, emoji: '🛻', desc: '짐칸 있는 트럭' },
+    { id: 'suv', type: 'suv', color: 0x5a6a4a, name: 'SUV "곰돌이"', price: 45000000, speed: 27, emoji: '🚐', desc: '튼튼한 SUV' },
+    { id: 'muscle', type: 'muscle', color: 0x1c3d7a, name: '머슬카 "우르릉"', price: 80000000, speed: 36, emoji: '🏁', desc: '엔진 소리가 우렁찬 차' },
+    { id: 'sports', type: 'sports', color: 0xe03131, name: '스포츠카 "번개"', price: 180000000, speed: 40, emoji: '🏎️', desc: '엄청 빠른 차' },
+    { id: 'limo', type: 'limo', color: 0x111111, name: '리무진 "회장님"', price: 250000000, speed: 24, emoji: '🖤', desc: '길~다' },
+    { id: 'super', type: 'super', color: 0xf8d000, name: '슈퍼카 "황금번개"', price: 400000000, speed: 48, emoji: '⚡', desc: '도시에서 제일 빠른 차' },
   ];
   H.vget = (id) => H.vehicles.find((v) => v.id === id);
   // ---------- 집에서 하는 것들 ----------

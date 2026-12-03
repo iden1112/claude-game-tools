@@ -5,26 +5,33 @@ const INT = (() => {
   const cyl = (rt, rb, h, s, c, x, y, z, p) => CITY.cyl(rt, rb, h, s, typeof c === 'number' ? CITY.phong(c) : c, x, y, z, p);
   function room(id, name, ox, w, d, floorC, wallC, opt) {
     opt = opt || {};
-    const g = new THREE.Group(); g.position.set(ox, 0, 0); g.visible = false; G.scene.add(g);
+    const g = new THREE.Group(); g.position.set(ox, opt.y || 0, 0); g.visible = false; G.scene.add(g);
     const fl = box(w, 0.2, d, floorC, 0, -0.1, 0, g); fl.castShadow = false;
-    // 바닥 무늬
     if (opt.tiles) for (let i = -w / 2 + 1; i < w / 2; i += 2) for (let j = -d / 2 + 1; j < d / 2; j += 2) if (((i + j) / 2 & 1) === 0) { const t = box(1.96, 0.02, 1.96, opt.tiles, i, 0.01, j, g); t.castShadow = false; }
-    const H = opt.h || 3.2, T = 0.3;
+    const H = opt.h || 3, T = 0.3;
     const wm = CITY.phong(wallC);
     const walls = [];
     const mk = (ww, dd, x, z, nx, nz) => { const m = box(ww, H, dd, wm, x, H / 2, z, g); m.castShadow = false; walls.push({ m, nx, nz, x, z }); };
     mk(w + T * 2, T, 0, -d / 2 - T / 2, 0, -1); mk(w + T * 2, T, 0, d / 2 + T / 2, 0, 1);
     mk(T, d, -w / 2 - T / 2, 0, -1, 0); mk(T, d, w / 2 + T / 2, 0, 1, 0);
-    // 걸레받이
-    for (const [ww, dd, x, z] of [[w, 0.06, 0, -d / 2 + 0.03], [w, 0.06, 0, d / 2 - 0.03], [0.06, d, -w / 2 + 0.03, 0], [0.06, d, w / 2 - 0.03, 0]]) box(ww, 0.15, dd, 0xf4f0e8, x, 0.075, z, g).castShadow = false;
+    // 천장 · 천장등 (1인칭이라 다 막힌 방)
+    const ceil = box(w + T * 2, 0.15, d + T * 2, opt.ceil || 0xf4f2ee, 0, H + 0.075, 0, g); ceil.castShadow = false;
+    const lampM = new THREE.MeshBasicMaterial({ color: 0xfff6dc });
+    const nx = Math.max(1, Math.round(w / 5)), nz = Math.max(1, Math.round(d / 5));
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const l = box(1.2, 0.05, 0.6, lampM, -w / 2 + (i + 0.5) * w / nx, H - 0.03, -d / 2 + (j + 0.5) * d / nz, g); l.castShadow = false; }
+    // 걸레받이 · 몰딩
+    for (const [ww, dd, x, z] of [[w, 0.06, 0, -d / 2 + 0.03], [w, 0.06, 0, d / 2 - 0.03], [0.06, d, -w / 2 + 0.03, 0], [0.06, d, w / 2 - 0.03, 0]]) { box(ww, 0.15, dd, 0xf4f0e8, x, 0.075, z, g).castShadow = false; box(ww, 0.1, dd, 0xffffff, x, H - 0.05, z, g).castShadow = false; }
     CITY.addCol(ox - w / 2 - 2, ox + w / 2 + 2, -d / 2 - 2, -d / 2, id); CITY.addCol(ox - w / 2 - 2, ox + w / 2 + 2, d / 2, d / 2 + 2, id);
     CITY.addCol(ox - w / 2 - 2, ox - w / 2, -d / 2, d / 2, id); CITY.addCol(ox + w / 2, ox + w / 2 + 2, -d / 2, d / 2, id);
-    // 문
-    const door = box(1.4, 2.4, 0.08, 0x8a5a32, 0, 1.2, d / 2 - 0.02, g); door.castShadow = false; walls.push({ m: door, nx: 0, nz: 1, x: 0, z: d / 2 + T / 2 });
-    const knob = cyl(0.05, 0.05, 0.1, 8, 0xe8c060, 0.5, 1.15, d / 2 - 0.1, g); knob.rotation.x = Math.PI / 2; walls.push({ m: knob, nx: 0, nz: 1, x: 0, z: d / 2 + T / 2 });
-    const r = { id, name, ox, w, d, g, walls, spawn: { x: ox, z: d / 2 - 1.3 }, lightPos: V3(ox, H - 0.4, 0) };
+    // 문 (문틀 + 손잡이)
+    if (!opt.noDoor) {
+      box(1.6, 2.5, 0.1, 0x5a3a22, 0, 1.25, d / 2 - 0.04, g).castShadow = false;
+      box(1.3, 2.3, 0.08, opt.doorColor || 0x8a5a32, 0, 1.15, d / 2 - 0.08, g).castShadow = false;
+      cyl(0.05, 0.05, 0.12, 8, 0xe8c060, 0.48, 1.1, d / 2 - 0.15, g).rotation.x = Math.PI / 2;
+    }
+    const r = { id, name, ox, oz: 0, w, d, h: H, y: opt.y || 0, g, walls, ceil, spawn: { x: ox, z: d / 2 - 1.3 }, lightPos: V3(ox, (opt.y || 0) + H - 0.4, 0) };
     R[id] = r;
-    G.interacts.push({ area: id, x: ox, z: d / 2 - 0.6, r: 1.6, label: () => '밖으로 나가기', act: () => WORLD.exitInterior() });
+    if (!opt.noDoor) G.interacts.push({ area: id, x: ox, z: d / 2 - 0.6, r: 1.8, label: () => WORLD.exitLabel(id), act: () => WORLD.exitInterior() });
     return r;
   }
   const add = (r, o, x, z, ry) => { o.position.set(x, 0, z); o.rotation.y = ry || 0; r.g.add(o); return o; };
@@ -132,5 +139,5 @@ const INT = (() => {
     r.spawn = { x: ox - 1, z: 4.6 };
     return r;
   }
-  return { R, F, buildHome, buildStore, room };
+  return { R, F, buildHome, buildStore, room, box, cyl, add, col };
 })();

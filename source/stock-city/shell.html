@@ -18,7 +18,18 @@ button{font-family:inherit;cursor:pointer}
 #clock .mk.off{background:#6b6b78}
 #money{font-size:20px;font-weight:800;color:#ffe066}
 #asset{font-size:12px;color:#c9d3e6}
-#energyWrap{width:190px}
+#energyWrap,#hpWrap{width:190px}
+#hpWrap .lbl{font-size:11px;color:#c9d3e6;display:flex;justify-content:space-between}
+#stars{position:fixed;right:14px;top:8px;z-index:6;font-size:30px;color:#ffe066;text-shadow:0 2px 0 #7a5a00,0 0 10px #000;letter-spacing:2px;pointer-events:none}
+#stars.flash{animation:sfl .6s infinite}@keyframes sfl{50%{opacity:.35}}
+#wep{position:fixed;right:86px;bottom:40px;z-index:5;background:rgba(12,18,30,.72);border:1px solid #ffffff20;border-radius:12px;padding:6px 12px;font-size:14px;pointer-events:none}
+#wep .ammo{font-size:20px;font-weight:900;color:#ffe066}#wep small{font-size:12px;color:#c9d3e6}
+#hurt{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 160px 40px rgba(255,0,0,.75)}
+#bigmsg{position:fixed;inset:0;z-index:38;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-size:72px;font-weight:900;color:#ff6b6b;text-shadow:0 6px 0 #000}
+#bigmsg small{font-size:20px;color:#fff;margin-top:10px}
+#robBar{position:fixed;left:50%;top:120px;transform:translateX(-50%);z-index:7;background:rgba(12,18,30,.85);border:2px solid #ffe066;border-radius:12px;padding:8px 16px;font-weight:800;min-width:260px;text-align:center;pointer-events:none}
+#robBar i{display:block;height:6px;background:#ffe066;margin-top:6px;border-radius:3px}
+#obj{top:52px!important}
 #energyWrap .lbl{font-size:11px;color:#c9d3e6;display:flex;justify-content:space-between}
 .bar{height:8px;border-radius:5px;background:#2b3446;overflow:hidden;margin-top:3px}
 .bar>i{display:block;height:100%;background:linear-gradient(90deg,#3ad07a,#b6f05a);width:100%;transition:width .3s}
@@ -108,8 +119,22 @@ canvas.chart{width:100%;height:150px;background:#fff;border-radius:12px;display:
 #intro p{color:#c9d3e6;max-width:520px;line-height:1.6}
 #intro .btn{font-size:18px;padding:14px 28px;margin:6px}
 #loading{position:fixed;inset:0;z-index:50;background:#0b1020;display:flex;align-items:center;justify-content:center;font-size:18px}
+#cross{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #0006;z-index:4;pointer-events:none;transition:all .12s}
+#cross.on{width:14px;height:14px;margin:-7px 0 0 -7px;background:transparent;border:3px solid #ffe066}
+#talk{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);width:min(760px,96vw);z-index:24;background:rgba(14,18,30,.94);border:2px solid #ffe06688;border-radius:18px;display:flex;gap:14px;padding:14px 16px;box-shadow:0 10px 40px #000a;animation:tin .2s}
+#talk .tface{font-size:64px;line-height:1;background:#ffffff14;border-radius:14px;width:86px;height:86px;display:flex;align-items:center;justify-content:center;flex:none}
+#talk .tbody{flex:1;min-width:0}
+#talk .tname{font-weight:900;font-size:17px;color:#ffe066}#talk .tname small{color:#9fb0d0;font-weight:600;font-size:12px}#talk .hearts{font-size:11px;margin-left:6px}
+#talk .ttext{font-size:16px;line-height:1.5;margin:6px 0 10px;min-height:48px}
+#talk .tch{display:flex;flex-wrap:wrap;gap:6px}
+#talk .tch button{border:1px solid #ffffff30;background:#ffffff14;color:#fff;border-radius:10px;padding:7px 11px;font-size:13px;font-weight:700}
+#talk .tch button:hover{background:#ffe06633}
+#elevInd{position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:23;background:#050505;color:#ff6b3a;font-family:monospace;font-size:64px;font-weight:900;padding:10px 34px;border-radius:14px;border:4px solid #555;text-shadow:0 0 14px #ff6b3a}
+#elevInd small{font-size:24px}
+#modal.side{background:transparent;justify-content:flex-end;align-items:flex-start;pointer-events:none}
+#modal.side #mbox{width:min(470px,96vw);margin:10px;pointer-events:auto}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:35;transition:opacity .35s}
-@media (max-width:700px){#toasts{top:190px} .toast{font-size:12px;padding:7px 12px} .toast .ic{font-size:18px} #phone{right:6px;left:6px;width:auto;bottom:10px;height:calc(100vh - 20px)} #keys{display:none} #obj{max-width:200px} #obj .d{font-size:12px} #money{font-size:17px}}
+@media (max-width:700px){#hud{transform:scale(.72);transform-origin:top left} #wep{bottom:auto;top:44px;right:8px;font-size:12px;padding:4px 8px} #wep div{display:none} #stars{font-size:22px} #toasts{top:250px} .toast{font-size:12px;padding:7px 12px} .toast .ic{font-size:18px} #phone{right:6px;left:6px;width:auto;bottom:10px;height:calc(100vh - 20px)} #keys{display:none} #obj{max-width:200px} #obj .d{font-size:12px} #money{font-size:17px}}
 </style>
 </head>
 <body>
@@ -118,6 +143,7 @@ canvas.chart{width:100%;height:150px;background:#fff;border-radius:12px;display:
 <div id="hud">
   <div class="card" id="clock"></div>
   <div class="card"><div id="money"></div><div id="asset"></div></div>
+  <div class="card" id="hpWrap"><div class="lbl"><span>❤️ 생명력</span><span id="hpTxt">100</span></div><div class="bar"><i id="hpBar" style="background:linear-gradient(90deg,#e03131,#ff8787)"></i></div><div class="bar" style="height:4px"><i id="arBar" style="width:0;background:#4dabf7"></i></div></div>
   <div class="card" id="energyWrap"><div class="lbl"><span>⚡ 체력</span><span id="energyTxt"></span></div><div class="bar"><i id="energyBar"></i></div></div>
 </div>
 <div id="obj" class="card hidden"><div class="t" id="objT"></div><div class="d" id="objD"></div><div class="dist" id="objDist"></div></div>
@@ -126,7 +152,7 @@ canvas.chart{width:100%;height:150px;background:#fff;border-radius:12px;display:
 <div id="toasts"></div>
 <div id="bubble" class="hidden"></div>
 <div id="ticker"><span id="tickerTxt"></span></div>
-<div id="keys"><kbd>WASD</kbd> 이동 <kbd>Shift</kbd> 달리기 <kbd>E</kbd> 상호작용 <kbd>F</kbd> 탈것 <kbd>P</kbd>/<kbd>Tab</kbd> 휴대폰 <kbd>M</kbd> 지도<br>마우스 드래그: 시점 · 휠: 확대/축소</div>
+<div id="keys">화면 클릭 → 마우스로 둘러보기 · <kbd>WASD</kbd> 이동 <kbd>Shift</kbd> 달리기 <kbd>E</kbd> 상호작용·말 걸기 <kbd>F</kbd> 탈것<br><kbd>Space</kbd> 점프 <kbd>클릭</kbd> 공격 <kbd>1~5</kbd>/<kbd>Q</kbd> 무기 <kbd>R</kbd> 장전 <kbd>P</kbd> 휴대폰 <kbd>M</kbd> 지도 <kbd>I</kbd> 가방 <kbd>G</kbd> 춤 <kbd>Esc</kbd> 마우스 풀기</div>
 <button id="phoneBtn">📱<span class="dot" id="phoneDot"></span></button>
 <div id="phone" class="hidden"><div id="screen"><div id="sbar"><span id="sTime">07:00</span><span>📶 🔋 <b id="phoneX" style="margin-left:8px;cursor:pointer;background:#0004;border-radius:8px;padding:1px 7px">✕</b></span></div><div id="appArea"></div><div id="phoneBar"><i id="phoneHome"></i></div></div></div>
 <div id="modal" class="hidden"><div id="mbox"><div class="mh"><span id="mTitle"></span><button id="mClose">✕</button></div><div class="mb" id="mBody"></div></div></div>
@@ -134,13 +160,21 @@ canvas.chart{width:100%;height:150px;background:#fff;border-radius:12px;display:
   <button class="tb2" id="tE" style="right:26px;bottom:200px">E</button>
   <button class="tb2" id="tF" style="right:100px;bottom:150px">탑승</button>
   <button class="tb2" id="tR" style="right:26px;bottom:120px;font-size:13px">달리기</button>
+  <button class="tb2" id="tG" style="right:170px;bottom:260px;font-size:13px">춤</button>
+  <button class="tb2" id="tA" style="right:100px;bottom:240px;font-size:22px;width:76px;height:76px;background:#e0313188">👊</button>
+  <button class="tb2" id="tJ" style="right:180px;bottom:170px;font-size:13px">점프</button>
+  <button class="tb2" id="tW" style="right:26px;bottom:280px;font-size:13px">무기</button>
 </div>
 <div id="fade"></div>
+<div id="stars"></div><div id="wep"></div><div id="hurt"></div><div id="bigmsg" class="hidden"></div><div id="robBar" class="hidden"></div>
+<div id="cross"></div>
+<div id="elevInd" class="hidden"></div>
+<div id="talk" class="hidden"><div class="tface" id="tFace"></div><div class="tbody"><div class="tname" id="tName"></div><div class="ttext" id="tText"></div><div class="tch" id="tCh"></div></div></div>
 <div id="intro" class="hidden">
   <h1>📈 주식왕 시티</h1>
-  <p>낡은 반지하 원룸, 통장엔 <b>50만원</b>.<br>컴퓨터로 알바를 구하고, 회사에 터지는 사건을 보고 주식을 사고팔아<br><b style="color:#ffe066">도시에서 가장 높은 빌딩 「스카이 타워」</b>를 사면 게임 끝!</p>
+  <p>낡은 반지하 원룸, 통장엔 <b>50만원</b>.<br>컴퓨터로 알바를 구하고, 회사에 터지는 사건을 보고 주식을 사고팔아<br><b style="color:#ffe066">도시에서 가장 높은 빌딩 「스카이 타워」</b>를 사면 게임 끝!<br><small>1인칭 · 모든 건물 출입 · 엘리베이터 · NPC 대화 · 총포사 · 은행 털기 · 경찰 수배 ★★★★★</small></p>
   <div><button class="btn gold" id="btnContinue">이어하기</button><button class="btn" id="btnNew">새로 시작</button></div>
-  <p style="font-size:12px;opacity:.7">PC: WASD 이동 · E 상호작용 · P 휴대폰 · 마우스 드래그 시점 &nbsp;|&nbsp; 폰: 왼쪽 조이스틱 · 오른쪽 버튼</p>
+  <p style="font-size:12px;opacity:.7">1인칭 · PC: 클릭 후 마우스로 둘러보기, WASD 이동, E 상호작용·말 걸기, P 휴대폰 &nbsp;|&nbsp; 폰: 왼쪽 조이스틱 · 오른쪽 버튼</p>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>/*FX3D*/</script>

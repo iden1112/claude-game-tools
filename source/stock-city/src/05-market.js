@@ -83,7 +83,7 @@ const MARKET = (() => {
     const n = { d: S.day, t: hhmm(S.time), txt: e.txt, code: e.code, up };
     S.news.unshift(n); if (S.news.length > 60) S.news.length = 60;
     S.unread = (S.unread || 0) + 1;
-    UI.toast(up ? '📈' : '📉', `<b>[속보]</b> ${esc(e.txt)}<small>${M.isOpen() ? '주가가 움직이고 있어요' : '장이 열리면(09:00) 반영돼요'}</small>`);
+    if (OPT.news) UI.toast(up ? '📈' : '📉', `<b>[속보]</b> ${esc(e.txt)}<small>${M.isOpen() ? '주가가 움직이고 있어요' : '장이 열리면(09:00) 반영돼요'}</small>`);
     UI.ticker(); UI.phoneDot();
     if (e.code !== '*' && e.fx) WORLD.companyFx(e.code, e.fx);
   }
