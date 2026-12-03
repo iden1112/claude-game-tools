@@ -96,10 +96,12 @@ const FOLDERS = [
   { id: 'racing', name: '레이싱·비행', emoji: '🏎️' },
   { id: 'fishing', name: '낚시', emoji: '🎣' },
   { id: 'healing', name: '힐링·키우기', emoji: '🌱' },
+  { id: 'life', name: '경영·생활', emoji: '💰' },
   { id: 'minigame', name: '미니게임', emoji: '🎲' },
   { id: 'tools', name: '도구·미리보기', emoji: '🧰' },
 ];
 const GAMES = [
+  { f: 'life', id: 'stock-city', name: '주식왕 시티', emoji: '📈', desc: '알바로 돈 벌고 회사 뉴스 보고 주식 투자! 도시 최고 빌딩 스카이 타워를 사면 클리어 (3D)' },
   { f: 'shooting', id: 'training-1v1', name: '훈련장 1v1', emoji: '🔫', desc: '배그 스타일 1대1·팀전·AI 대전·사격 훈련장 (친구와 온라인)', pc: true },
   { f: 'shooting', id: 'sky-front', name: '하늘 전선', emoji: '✈️', desc: '3D 공중전' },
   { f: 'racing', id: 'infinite-drive', name: '무한 드라이브', emoji: '🚗', desc: '끝없는 월드를 달리는 3D 자동차 게임' },
@@ -125,6 +127,7 @@ const DESK = [
   { kind: 'pc', name: '내 PC', emoji: '🖥️' },
   ...FOLDERS.map(f => ({ kind: 'folder', id: f.id, name: f.name, emoji: f.emoji })),
   { kind: 'game', id: 'training-1v1', name: '훈련장 1v1', emoji: '🔫' },
+  { kind: 'game', id: 'stock-city', name: '주식왕 시티', emoji: '📈' },
   { kind: 'link', name: 'GitHub', emoji: '🐙', href: 'https://github.com/iden1112/claude-game-tools' },
   { kind: 'trash', name: '휴지통', emoji: '🗑️' },
 ];

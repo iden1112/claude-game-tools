@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>주식왕 시티 - 도시 최고 빌딩을 사라</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1420;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+canvas#c{display:block;width:100vw;height:100vh;touch-action:none}
+.hidden{display:none!important}
+button{font-family:inherit;cursor:pointer}
+/* HUD */
+#hud{position:fixed;left:12px;top:12px;pointer-events:none;display:flex;flex-direction:column;gap:6px;z-index:5}
+.card{background:rgba(12,18,30,.72);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:8px 12px;backdrop-filter:blur(6px)}
+#clock{font-size:15px;font-weight:700;display:flex;gap:10px;align-items:center}
+#clock .mk{font-size:11px;padding:2px 7px;border-radius:8px;background:#2a9d5b}
+#clock .mk.off{background:#6b6b78}
+#money{font-size:20px;font-weight:800;color:#ffe066}
+#asset{font-size:12px;color:#c9d3e6}
+#energyWrap{width:190px}
+#energyWrap .lbl{font-size:11px;color:#c9d3e6;display:flex;justify-content:space-between}
+.bar{height:8px;border-radius:5px;background:#2b3446;overflow:hidden;margin-top:3px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#3ad07a,#b6f05a);width:100%;transition:width .3s}
+#obj{position:fixed;right:12px;top:12px;max-width:300px;z-index:5;pointer-events:none}
+#obj .t{font-size:12px;color:#9fd0ff;font-weight:700}
+#obj .d{font-size:14px;margin-top:3px;line-height:1.35}
+#obj .dist{font-size:12px;color:#ffe066;margin-top:3px}
+#arrow{position:fixed;left:50%;top:70px;width:46px;height:46px;margin-left:-23px;z-index:4;pointer-events:none;filter:drop-shadow(0 2px 3px #0008)}
+#prompt{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:6;pointer-events:none;text-align:center}
+#prompt .p{background:rgba(12,18,30,.85);border:1px solid #ffffff30;border-radius:12px;padding:8px 16px;font-size:15px;font-weight:700;display:inline-flex;gap:8px;align-items:center}
+#prompt kbd{background:#ffe066;color:#222;border-radius:6px;padding:1px 8px;font-family:inherit;font-weight:900}
+#prompt .hold{height:5px;border-radius:3px;background:#2b3446;margin-top:6px;overflow:hidden}
+#prompt .hold i{display:block;height:100%;background:#ffe066;width:0}
+#toasts{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.toast{background:rgba(255,255,255,.96);color:#1a2030;border-radius:16px;padding:9px 16px;font-size:14px;font-weight:600;box-shadow:0 6px 20px #0006;display:flex;gap:10px;align-items:center;animation:tin .35s ease-out;max-width:88vw}
+.toast .ic{font-size:22px}
+.toast small{display:block;color:#6a7488;font-weight:500;font-size:11px}
+.toast.plus b{color:#d6336c}
+@keyframes tin{from{transform:translateY(-20px);opacity:0}to{transform:none;opacity:1}}
+#ticker{position:fixed;left:0;right:0;bottom:0;height:28px;background:rgba(8,12,20,.85);border-top:1px solid #ffffff20;z-index:5;overflow:hidden;white-space:nowrap;font-size:13px;line-height:28px;pointer-events:none}
+#ticker span{display:inline-block;padding-left:100%;animation:tick 40s linear infinite}
+#ticker b.up{color:#ff6b6b}#ticker b.dn{color:#5ab0ff}
+@keyframes tick{to{transform:translateX(-100%)}}
+#bubble{position:fixed;z-index:6;pointer-events:none;background:#fff;color:#222;border-radius:14px;padding:7px 12px;font-size:13px;font-weight:600;max-width:240px;transform:translate(-50%,-100%);box-shadow:0 4px 12px #0005}
+#bubble:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
+#keys{position:fixed;left:12px;bottom:36px;z-index:4;font-size:11px;color:#c9d3e6;line-height:1.6;pointer-events:none}
+#keys kbd{background:#ffffff22;border-radius:4px;padding:0 5px;font-family:inherit;color:#fff}
+/* phone */
+#phoneBtn{position:fixed;right:14px;bottom:40px;z-index:8;width:58px;height:58px;border-radius:18px;border:none;background:linear-gradient(160deg,#3b4a6b,#1b2236);color:#fff;font-size:26px;box-shadow:0 6px 18px #0007}
+#phoneBtn .dot{position:absolute;right:6px;top:6px;width:12px;height:12px;border-radius:50%;background:#ff4d6d;display:none}
+#phone{position:fixed;right:18px;bottom:40px;width:340px;height:min(650px,calc(100vh - 60px));z-index:20;background:#111;border-radius:38px;padding:12px;box-shadow:0 20px 60px #000a,inset 0 0 0 2px #444;transform-origin:bottom right;animation:pin .25s ease-out}
+@keyframes pin{from{transform:translateY(40px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+#screen{width:100%;height:100%;border-radius:28px;overflow:hidden;background:linear-gradient(170deg,#4b6cb7,#182848);position:relative;color:#fff;display:flex;flex-direction:column}
+#sbar{height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;font-weight:700;flex:none}
+#appArea{flex:1;overflow:auto;position:relative}
+#home{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px;padding:16px 12px}
+.app{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;background:none;border:none;color:#fff}
+.app .ai{width:56px;height:56px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 3px 8px #0005;position:relative}
+.app .ai .bd{position:absolute;right:-4px;top:-4px;background:#ff3b5c;font-size:10px;border-radius:9px;padding:1px 5px;font-weight:800}
+#phoneBar{height:26px;display:flex;justify-content:center;align-items:center;flex:none}
+#phoneBar i{width:110px;height:5px;border-radius:3px;background:#fff9;cursor:pointer}
+.scr{background:#f4f6fb;color:#1a2030;min-height:100%;font-size:13px}
+.scr .hd{position:sticky;top:0;background:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #e3e7ef;font-weight:800;font-size:16px;z-index:2}
+.scr .hd button{border:none;background:#eef1f7;border-radius:10px;padding:4px 10px;font-size:14px}
+.scr .sec{padding:10px 12px}
+.row{background:#fff;border-radius:12px;padding:10px 12px;margin:0 0 8px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 3px #0001}
+.row .grow{flex:1;min-width:0}
+.row .nm{font-weight:800}
+.row .sub{font-size:11px;color:#7a8396}
+.up{color:#e03131}.dn{color:#1c7ed6}.fl{color:#7a8396}
+.btn{border:none;border-radius:10px;padding:8px 12px;font-weight:800;font-size:13px;background:#3b5bdb;color:#fff}
+.btn.red{background:#e03131}.btn.blue{background:#1c7ed6}.btn.gray{background:#adb5bd}.btn.green{background:#2b8a3e}.btn.gold{background:#f08c00}
+.btn:disabled{opacity:.4}
+.qty{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.qty button{border:1px solid #d0d6e2;background:#fff;border-radius:8px;padding:5px 8px;font-size:12px;font-weight:700}
+.big{font-size:22px;font-weight:900}
+.pill{display:inline-block;font-size:10px;padding:2px 7px;border-radius:8px;background:#eef1f7;color:#556;font-weight:700}
+canvas.chart{width:100%;height:150px;background:#fff;border-radius:12px;display:block}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:45;display:flex;align-items:center;justify-content:center}
+#mbox{background:#f4f6fb;color:#1a2030;border-radius:18px;width:min(760px,94vw);max-height:90vh;overflow:auto;box-shadow:0 20px 60px #000a}
+#mbox .mh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#1f2a44;color:#fff;font-weight:800;font-size:16px;border-radius:18px 18px 0 0;position:sticky;top:0;z-index:2}
+#mbox .mh button{border:none;background:#ffffff22;color:#fff;border-radius:8px;padding:4px 10px;font-size:15px}
+#mbox .mb{padding:14px 16px}
+.pc{background:#0b5394;border-radius:0 0 18px 18px}
+.pcwin{background:#fff;border-radius:10px;overflow:hidden}
+.pcwin .tb{background:#ff7a00;color:#fff;font-weight:900;padding:10px 14px;font-size:18px}
+.job{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid #eee;align-items:center}
+.job .em{font-size:34px}
+.items{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.item{width:84px;height:84px;border-radius:12px;border:2px solid #d0d6e2;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:30px;font-weight:700}
+.item small{font-size:11px;color:#556}
+.item.done{opacity:.35;border-color:#2b8a3e}
+.choice{display:flex;gap:8px;margin-top:10px}
+.choice button{flex:1;font-size:18px;padding:12px}
+#fishUI{position:relative;height:260px;width:70px;background:#16324f;border-radius:12px;margin:0 auto;overflow:hidden}
+#fishZone{position:absolute;left:6px;right:6px;background:#69db7c88;border:2px solid #69db7c;border-radius:8px}
+#fishIcon{position:absolute;left:50%;font-size:26px;margin-left:-15px}
+#fishProg{position:absolute;right:0;bottom:0;width:6px;background:#ffd43b}
+/* touch */
+#touch{position:fixed;inset:0;z-index:3;pointer-events:none}
+#stick{position:absolute;left:28px;bottom:60px;width:130px;height:130px;border-radius:50%;background:#ffffff18;border:2px solid #ffffff30;pointer-events:auto}
+#stick i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#ffffff55}
+.tb2{position:absolute;pointer-events:auto;width:64px;height:64px;border-radius:50%;border:2px solid #ffffff40;background:#00000055;color:#fff;font-size:15px;font-weight:900}
+#intro{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 50% 40%,rgba(20,35,70,.55),rgba(8,12,24,.85));display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
+#intro h1{font-size:44px;margin:0;color:#ffe066;text-shadow:0 4px 0 #b07800,0 8px 20px #0008;letter-spacing:2px}
+#intro p{color:#c9d3e6;max-width:520px;line-height:1.6}
+#intro .btn{font-size:18px;padding:14px 28px;margin:6px}
+#loading{position:fixed;inset:0;z-index:50;background:#0b1020;display:flex;align-items:center;justify-content:center;font-size:18px}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:35;transition:opacity .35s}
+@media (max-width:700px){#toasts{top:190px} .toast{font-size:12px;padding:7px 12px} .toast .ic{font-size:18px} #phone{right:6px;left:6px;width:auto;bottom:10px;height:calc(100vh - 20px)} #keys{display:none} #obj{max-width:200px} #obj .d{font-size:12px} #money{font-size:17px}}
+</style>
+</head>
+<body>
+<div id="loading">도시를 짓는 중…</div>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="card" id="clock"></div>
+  <div class="card"><div id="money"></div><div id="asset"></div></div>
+  <div class="card" id="energyWrap"><div class="lbl"><span>⚡ 체력</span><span id="energyTxt"></span></div><div class="bar"><i id="energyBar"></i></div></div>
+</div>
+<div id="obj" class="card hidden"><div class="t" id="objT"></div><div class="d" id="objD"></div><div class="dist" id="objDist"></div></div>
+<svg id="arrow" class="hidden" viewBox="0 0 46 46"><path d="M23 3 L40 40 L23 31 L6 40 Z" fill="#ffe066" stroke="#7a5a00" stroke-width="2"/></svg>
+<div id="prompt" class="hidden"><div class="p"><kbd id="pKey">E</kbd><span id="pTxt"></span></div><div class="hold hidden" id="pHold"><i id="pHoldBar"></i></div></div>
+<div id="toasts"></div>
+<div id="bubble" class="hidden"></div>
+<div id="ticker"><span id="tickerTxt"></span></div>
+<div id="keys"><kbd>WASD</kbd> 이동 <kbd>Shift</kbd> 달리기 <kbd>E</kbd> 상호작용 <kbd>F</kbd> 탈것 <kbd>P</kbd>/<kbd>Tab</kbd> 휴대폰 <kbd>M</kbd> 지도<br>마우스 드래그: 시점 · 휠: 확대/축소</div>
+<button id="phoneBtn">📱<span class="dot" id="phoneDot"></span></button>
+<div id="phone" class="hidden"><div id="screen"><div id="sbar"><span id="sTime">07:00</span><span>📶 🔋 <b id="phoneX" style="margin-left:8px;cursor:pointer;background:#0004;border-radius:8px;padding:1px 7px">✕</b></span></div><div id="appArea"></div><div id="phoneBar"><i id="phoneHome"></i></div></div></div>
+<div id="modal" class="hidden"><div id="mbox"><div class="mh"><span id="mTitle"></span><button id="mClose">✕</button></div><div class="mb" id="mBody"></div></div></div>
+<div id="touch" class="hidden"><div id="stick"><i></i></div>
+  <button class="tb2" id="tE" style="right:26px;bottom:200px">E</button>
+  <button class="tb2" id="tF" style="right:100px;bottom:150px">탑승</button>
+  <button class="tb2" id="tR" style="right:26px;bottom:120px;font-size:13px">달리기</button>
+</div>
+<div id="fade"></div>
+<div id="intro" class="hidden">
+  <h1>📈 주식왕 시티</h1>
+  <p>낡은 반지하 원룸, 통장엔 <b>50만원</b>.<br>컴퓨터로 알바를 구하고, 회사에 터지는 사건을 보고 주식을 사고팔아<br><b style="color:#ffe066">도시에서 가장 높은 빌딩 「스카이 타워」</b>를 사면 게임 끝!</p>
+  <div><button class="btn gold" id="btnContinue">이어하기</button><button class="btn" id="btnNew">새로 시작</button></div>
+  <p style="font-size:12px;opacity:.7">PC: WASD 이동 · E 상호작용 · P 휴대폰 · 마우스 드래그 시점 &nbsp;|&nbsp; 폰: 왼쪽 조이스틱 · 오른쪽 버튼</p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>/*FX3D*/</script>
+<script>/*MODELS3D*/</script>
+<script>/*GAME*/</script>
+</body>
+</html>
