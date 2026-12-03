@@ -346,7 +346,7 @@ const CITY = (() => {
     box(0.1, 3, 0.05, 0x2a2a2a, x - 3, 5, z + 7.06, group, false).rotation.z = 0.4;
     box(1.2, 1, 0.6, 0xb0b0a8, x - 6, 0.5, z + 7.6);
     C.spot.home_old = { x: x + 6, z: z + 9.3 };
-    genericBlock(1, 5, [3]);
+    genericBlock(1, 5, [2]);
   }
   function officetel() { // (5,1)
     const b = bc(5, 1);

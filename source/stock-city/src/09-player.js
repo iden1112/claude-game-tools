@@ -137,13 +137,21 @@ const PLAYER = (() => {
     addEventListener('mouseup', (e) => { if (e.button === 0) COMBAT.trigger = false; });
     const tA = $('tA'); tA.addEventListener('pointerdown', (e) => { e.preventDefault(); COMBAT.trigger = true; }); tA.addEventListener('pointerup', () => (COMBAT.trigger = false)); tA.addEventListener('pointerleave', () => (COMBAT.trigger = false));
     $('tJ').addEventListener('click', () => P.jump()); $('tV').addEventListener('click', () => P.toggleCarCam()); $('tW').addEventListener('click', () => COMBAT.cycle(1));
-    const st = $('stick'), knob = st.querySelector('i');
-    let sid = null;
-    st.addEventListener('pointerdown', (e) => { sid = e.pointerId; st.setPointerCapture(sid); stick.on = true; upd(e); });
-    st.addEventListener('pointermove', (e) => { if (e.pointerId === sid) upd(e); });
-    const end = () => { sid = null; stick.on = false; stick.x = stick.y = 0; knob.style.transform = ''; };
-    st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
-    function upd(e) { const r = st.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; knob.style.transform = `translate(${x * 40}px,${y * 40}px)`; }
+    // 떠다니는 조이스틱: 왼쪽 아래 아무 데나 엄지를 대면 그 자리에 생겨요
+    const zone = $('stickZone'), st = $('stick'), knob = st.querySelector('i');
+    let sid = null, cx = 0, cy = 0, R = 60;
+    const place = (x, y) => { const w = st.offsetWidth; R = w / 2; st.style.left = (x - R) + 'px'; st.style.top = (y - R) + 'px'; st.style.bottom = 'auto'; cx = x; cy = y; };
+    const home = () => { st.style.left = '18px'; st.style.top = 'auto'; st.style.bottom = '28px'; };
+    zone.addEventListener('pointerdown', (e) => { if (sid !== null) return; e.preventDefault(); sid = e.pointerId; try { zone.setPointerCapture(sid); } catch (er) {} place(e.clientX, e.clientY); stick.on = true; st.classList.add('on'); upd(e); });
+    zone.addEventListener('pointermove', (e) => { if (e.pointerId === sid) { e.preventDefault(); upd(e); } });
+    const end = (e) => { if (e && e.pointerId !== sid) return; sid = null; stick.on = false; stick.x = stick.y = 0; knob.style.transform = ''; st.classList.remove('on'); home(); };
+    zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end); zone.addEventListener('lostpointercapture', end);
+    function upd(e) {
+      let x = (e.clientX - cx) / R, y = (e.clientY - cy) / R; const l = Math.hypot(x, y);
+      if (l > 1) { x /= l; y /= l; }
+      const k = l < 0.12 ? 0 : 1; stick.x = x * k; stick.y = y * k; knob.style.transform = `translate(${x * R * 0.6}px,${y * R * 0.6}px)`;
+    }
+    addEventListener('touchmove', (e) => { if (G.started && !G.phoneOpen && !G.modalOpen) e.preventDefault(); }, { passive: false });
     const tE = $('tE');
     tE.addEventListener('pointerdown', (e) => { e.preventDefault(); holdE = true; P.pressE(); }); tE.addEventListener('pointerup', () => (holdE = false)); tE.addEventListener('pointerleave', () => (holdE = false));
     $('tF').addEventListener('click', () => P.toggleVehicle());

@@ -240,6 +240,7 @@ const COMBAT = (() => {
     if (PLAYER.vehicle && PLAYER.vehicle.speed >= 20) dmg *= (PLAYER.vehicle.tune && PLAYER.vehicle.tune.armor) ? 0.25 : 0.6;
     if (C.armor > 0) { const a = Math.min(C.armor, dmg * 0.7); C.armor -= a; dmg -= a; }
     C.hp -= dmg; C.hurtT = 0; C.hudHp();
+    if (src && src.x != null) { const pp = PLAYER.obj.position, ang = Math.atan2(src.x - pp.x, src.z - pp.z) - PLAYER.yaw, d = document.createElement('div'); d.className = 'dmgArc'; d.style.transform = `rotate(${-ang * 180 / Math.PI}deg)`; document.body.appendChild(d); setTimeout(() => d.remove(), 1000); }
     const v = $('hurt'); v.style.opacity = 0.7; setTimeout(() => (v.style.opacity = 0), 150);
     if (C.hp <= 0) C.wasted();
   };
@@ -280,16 +281,19 @@ const COMBAT = (() => {
   // ---------- 경찰 ----------
   const COPLOOK = { outfit: 'suit', outfitColor: 0x1c3d7a, hair: 'cap', hatColor: 0x1c3d7a, tie: 0x111111 };
   const FBILOOK = { outfit: 'suit', outfitColor: 0x111111, hair: 'short', hairColor: 0x111111, glasses: true, tie: 0x111111 };
+  function iconTex(bg, txt) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = bg; g.beginPath(); g.arc(32, 32, 28, 0, 7); g.fill(); g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.font = '900 30px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 32, 34); const t = new THREE.CanvasTexture(c); return t; }
+  const ICON = { cop: new THREE.SpriteMaterial({ map: iconTex('#1c5fd0', '★'), depthTest: false, transparent: true }), fbi: new THREE.SpriteMaterial({ map: iconTex('#111111', 'F'), depthTest: false, transparent: true }), heli: new THREE.SpriteMaterial({ map: iconTex('#d02020', 'H'), depthTest: false, transparent: true }) };
   function makeCop(x, z, fbi, state) {
     const ch = CHAR.make(Object.assign({}, fbi ? FBILOOK : COPLOOK, { scale: 0.95, belly: Math.random() < 0.3 ? 1.3 : 1 })); G.scene.add(ch);
     const gun = new THREE.Group(); CITY.box(0.06, 0.08, 0.28, CITY.phong(0x111111), 0, -0.68, 0.12, gun, false); ch.userData.c.arms[1].add(gun);
     const c = { ch, x, z, hp: fbi ? 150 : 100, fbi, state: state || 'chase', cool: rand(0.5, 1.5), k: randi(0, 99), who: TALK.make('cop' + randi(0, 9999), (fbi ? 'FBI 요원 ' : '경찰 ') + TALK.citizen(randi(0, 999)).name, 'guard', '투덜', fbi ? 'FBI' : '순경'), arrest: 0, say: 0, s: rand(0, 160), cx: 0, cz: 0 };
+    const ic = new THREE.Sprite(fbi ? ICON.fbi : ICON.cop); ic.scale.setScalar(0.55); ic.position.y = 2.45; ic.renderOrder = 20; ch.add(ic); c.icon = ic;
     ch.position.set(x, 0, z); C.cops.push(c); return c;
   }
   C.hurtCop = (c, dmg) => {
     if (c.dead) return; c.hp -= dmg; c.ch.userData.c.flinch = 0.3; G.fx.hit(c.ch.position.clone().add(V3(0, 1.3, 0))); c.state = 'chase';
     if (C.wanted < 1) C.setWanted(1);
-    if (c.hp <= 0) { c.dead = true; c.deadT = 120; c.fall = 0; C.crime('copkill', c.x, c.z); NPCS.alert(c.x, c.z, 35, 'death'); if (Math.random() < 0.5) C.dropCash(c.x, c.z, 5000); }
+    if (c.hp <= 0) { c.dead = true; c.deadT = 120; c.fall = 0; if (c.icon) c.icon.visible = false; C.crime('copkill', c.x, c.z); NPCS.alert(c.x, c.z, 35, 'death'); if (Math.random() < 0.5) C.dropCash(c.x, c.z, 5000); }
   };
   function spawnPoint(minD, maxD) {
     const pp = PLAYER.obj.position;
@@ -316,6 +320,7 @@ const COMBAT = (() => {
     const rot = new THREE.Group(); rot.position.y = 1.6; g.add(rot); CITY.box(11, 0.06, 0.3, CITY.phong(0x222222), 0, 0, 0, rot); CITY.box(0.3, 0.06, 11, CITY.phong(0x222222), 0, 0, 0, rot);
     const tr = new THREE.Group(); tr.position.set(0.3, 0.9, -6); g.add(tr); CITY.box(0.05, 1.6, 0.15, CITY.phong(0x222222), 0, 0, 0, tr);
     const spot = new THREE.Mesh(new THREE.ConeGeometry(6, 34, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff6c0, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false })); spot.position.y = -17; g.add(spot);
+    const ic = new THREE.Sprite(ICON.heli); ic.scale.setScalar(3); ic.position.y = 3.5; ic.renderOrder = 20; g.add(ic);
     g.userData = { rot, tr, spot };
     return g;
   }
@@ -374,6 +379,7 @@ const COMBAT = (() => {
         c.s += dt * 1.3; const q = NPCS.ringPos(c.cx, c.cz, c.s); NPCS.moveAgent(c, q[0], q[1], 1.6, dt); mv = 1;
       }
       c.ch.position.set(c.x, CITY.groundY(c.x, c.z), c.z);
+      if (c.icon) { c.icon.visible = c.state === 'chase' && w > 0 && far < 110; if (c.icon.visible) c.icon.scale.setScalar(0.45 + far * 0.012); }
       if (c.ch.visible) CHAR.animate(c.ch, dt, mv, { aim: (shoot || (c.state === 'chase' && w >= 2)) && mv < 2, cuff: c.arrest > 0.3 });
     }
     // 경찰차
@@ -415,7 +421,7 @@ const COMBAT = (() => {
         h.x = lerp(h.x, tx, Math.min(1, dt * 0.5)); h.z = lerp(h.z, tz, Math.min(1, dt * 0.5)); h.y = lerp(h.y, ty, Math.min(1, dt * 0.4));
         h.m.rotation.y = Math.atan2(pp.x - h.x, pp.z - h.z); h.m.rotation.x = 0.1;
         h.m.userData.spot.visible = WORLD.night > 0.3; h.m.userData.spot.lookAt && null;
-        h.cool -= dt; if (!leaving && inCity && h.cool <= 0 && Math.hypot(h.x - pp.x, h.z - pp.z) < 80) { h.cool = rand(1.2, 2); copShoot({ x: h.x, z: h.z }, V3(h.x, h.y - 1.5, h.z), 30, 0.28); }
+        h.cool -= dt; if (!leaving && inCity && h.cool <= 0 && Math.hypot(h.x - pp.x, h.z - pp.z) < 80) { h.cool = rand(1.2, 2); const eye = V3(h.x, h.y - 1.5, h.z); if (C.los(eye, pp.clone().add(V3(0, 1.4, 0)))) copShoot({ x: h.x, z: h.z }, eye, 30, 0.28); }
       }
       h.m.position.set(h.x, h.y, h.z); h.m.visible = inCity;
     }
