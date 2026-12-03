@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>강철 결투장</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#15110d;font-family:"Pretendard","Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;color:#eee;user-select:none}
+#game canvas{display:block}
+button{font:inherit;cursor:pointer}
+.hide{display:none!important}
+/* ---------- 메뉴 ---------- */
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,rgba(60,40,20,.55),rgba(10,8,6,.92));z-index:20;overflow:auto;padding:20px}
+.panel{background:linear-gradient(#2b231a,#1c1712);border:2px solid #6b5333;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,220,160,.15);padding:22px 26px;max-width:980px;width:100%}
+h1{font-size:46px;letter-spacing:4px;text-align:center;color:#f3d79a;text-shadow:0 3px 0 #5a3d18,0 0 24px rgba(255,190,80,.35);margin-bottom:4px}
+.sub{text-align:center;color:#b9a582;margin-bottom:18px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;margin:8px 0}
+.btn{background:linear-gradient(#8a6a3a,#5d4423);color:#fff4dc;border:1px solid #b48d52;border-radius:6px;padding:10px 18px;font-weight:700;font-size:15px;box-shadow:0 2px 0 #2c1f0f}
+.btn:hover{filter:brightness(1.15)}.btn:disabled{opacity:.45;cursor:default;filter:none}
+.btn.big{padding:14px 26px;font-size:18px;min-width:220px}
+.btn.red{background:linear-gradient(#9a3a2a,#5e2015);border-color:#c8644f}
+.btn.grn{background:linear-gradient(#4f7a32,#2f4d1b);border-color:#86b05a}
+.btn.sm{padding:5px 10px;font-size:13px}
+input,select{font:inherit;background:#120e0a;color:#f3e6cc;border:1px solid #6b5333;border-radius:5px;padding:8px 10px;font-size:15px}
+label{color:#cbb791;font-size:14px}
+.help{color:#a8977a;font-size:13px;line-height:1.7;margin-top:14px;text-align:center}
+.help b{color:#f0d49a}
+.status{min-height:22px;text-align:center;font-size:14px;margin-top:6px;color:#d9c7a3}
+.status .ok{color:#9fe68f}.status .bad{color:#ff8a70}
+#lobby .cols{display:grid;grid-template-columns:1fr 1.1fr;gap:18px}
+@media (max-width:760px){#lobby .cols{grid-template-columns:1fr}}
+.code{font-size:34px;letter-spacing:8px;color:#ffe2a0;font-weight:800;text-align:center;background:#120e0a;border:1px dashed #8a6a3a;border-radius:8px;padding:6px 10px;margin:4px 0 10px}
+.plist{list-style:none;background:#120e0a;border:1px solid #4a3a25;border-radius:6px;padding:6px;min-height:120px}
+.plist li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:4px;font-size:15px}
+.plist li:nth-child(odd){background:rgba(255,255,255,.03)}
+.plist .dot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+.plist .w{margin-left:auto;color:#c9b38b;font-size:13px}
+.plist .tag{font-size:11px;padding:1px 6px;border-radius:3px;background:#5d4423;color:#ffe9bf}
+.set{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;margin:10px 0}
+h3{color:#f0d49a;font-size:16px;margin:4px 0 8px}
+/* 무기 고르기 */
+#wpick .tabs{display:flex;gap:6px;justify-content:center;margin-bottom:12px}
+#wpick .tab{padding:8px 18px;border-radius:6px;border:1px solid #6b5333;background:#1a140e;color:#d6c29c;font-weight:700}
+#wpick .tab.on{background:linear-gradient(#8a6a3a,#5d4423);color:#fff}
+#wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px}
+.wc{background:#140f0b;border:2px solid #3e3020;border-radius:8px;padding:8px 10px;cursor:pointer;transition:border-color .15s}
+.wc:hover{border-color:#8a6a3a}.wc.on{border-color:#ffcf6a;box-shadow:0 0 12px rgba(255,190,80,.35)}
+.wc canvas{width:100%;height:84px;display:block;background:radial-gradient(#2a2119,#120e0a);border-radius:5px}
+.wc .n{font-weight:800;color:#f6e2b8;margin:6px 0 2px;font-size:15px}
+.wc .d{font-size:11.5px;color:#a8977a;min-height:30px;line-height:1.35}
+.bar{display:flex;align-items:center;gap:6px;font-size:11px;color:#c9b38b;margin-top:3px}
+.bar span{width:34px}.bar i{flex:1;height:6px;background:#2b2118;border-radius:3px;overflow:hidden;position:relative}
+.bar i b{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#c9842e,#ffd27a)}
+.bar em{font-style:normal;width:30px;text-align:right;color:#eadbb9}
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#cross{position:absolute;left:50%;top:50%;width:0;height:0}
+#cross .c{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.8)}
+#cross .ring{position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.18)}
+.adir{position:absolute;width:0;height:0;border:9px solid transparent;opacity:.25;transition:opacity .08s}
+#ad-O{left:-9px;top:-46px;border-bottom:13px solid #fff;border-top:0}
+#ad-S{left:-9px;top:33px;border-top:13px solid #fff;border-bottom:0}
+#ad-L{left:-46px;top:-9px;border-right:13px solid #fff;border-left:0}
+#ad-R{left:33px;top:-9px;border-left:13px solid #fff;border-right:0}
+.adir.on{opacity:1;filter:drop-shadow(0 0 4px #ffcf6a)}
+#incoming{position:absolute;left:50%;top:50%;width:0;height:0}
+#incoming i{position:absolute;width:120px;height:120px;left:-60px;top:-60px;border-radius:50%;border:5px solid transparent;opacity:0;transition:opacity .06s}
+#hitmark{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0}
+#hitmark:before,#hitmark:after{content:"";position:absolute;left:12px;top:-2px;width:2px;height:30px;background:#fff;transform:rotate(45deg);box-shadow:0 0 2px #000}
+#hitmark:after{transform:rotate(-45deg)}
+#hitmark.kill:before,#hitmark.kill:after{background:#ff4a3a}
+#bottom{position:absolute;left:24px;bottom:22px;width:340px}
+#hpwrap{height:22px;background:rgba(0,0,0,.55);border:2px solid #6b5333;border-radius:4px;position:relative;overflow:hidden}
+#hpbar{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#e04a36,#8f1f14);transition:width .15s}
+#hplag{position:absolute;left:0;top:0;bottom:0;background:#f7d3a0;opacity:.6}
+#hptxt{position:absolute;inset:0;text-align:center;font-weight:800;font-size:13px;line-height:18px;text-shadow:0 1px 2px #000}
+#stwrap{height:10px;margin-top:5px;background:rgba(0,0,0,.55);border:1px solid #6b5333;border-radius:3px;position:relative;overflow:hidden}
+#stbar{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ffe27a,#d8a020)}
+#stwrap.tired #stbar{background:linear-gradient(#ff9a6a,#b0402a);animation:blink .5s infinite alternate}
+@keyframes blink{to{opacity:.45}}
+#sttxt{position:absolute;right:4px;top:-2px;font-size:9px;font-weight:700;color:#2a1a08}
+#dash{display:flex;align-items:center;gap:6px;font-size:13px;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:4px;border:1px solid #6b5333;position:relative;overflow:hidden}
+#dash .cd{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.18)}
+#dash.ready{border-color:#9fe68f}
+#winfo{margin-top:8px;display:flex;gap:10px;align-items:center;font-size:14px;color:#f0deb8;text-shadow:0 1px 2px #000}
+#winfo .wn{font-weight:800;font-size:17px}
+#potion{display:flex;align-items:center;gap:6px;font-size:13px;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:4px;border:1px solid #6b5333}
+#potion.used{opacity:.35}
+#potion .ico{width:14px;height:18px;background:radial-gradient(circle at 50% 70%,#ff5a6a 45%,transparent 47%),linear-gradient(transparent 0 25%,#ccc 25% 40%,transparent 40%);border-radius:0 0 7px 7px}
+#keys{position:absolute;right:20px;bottom:20px;font-size:12px;color:#d9c7a3;text-align:right;line-height:1.7;text-shadow:0 1px 2px #000;background:rgba(0,0,0,.35);padding:8px 12px;border-radius:6px}
+#keys b{display:inline-block;min-width:22px;text-align:center;background:rgba(255,255,255,.12);border-radius:3px;padding:0 4px;margin-left:4px;color:#fff}
+#topbar{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center}
+#topbar .s{background:rgba(15,12,9,.7);border:1px solid #6b5333;border-radius:4px;padding:4px 12px;font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px}
+#topbar .s i{width:10px;height:10px;border-radius:50%}
+#roundtxt{background:rgba(15,12,9,.7);border:1px solid #6b5333;border-radius:4px;padding:4px 12px;font-size:13px;color:#f0d49a;font-weight:700}
+#center{position:absolute;left:0;right:0;top:28%;text-align:center;font-size:44px;font-weight:900;color:#ffe2a0;text-shadow:0 3px 0 #3a2510,0 0 20px rgba(0,0,0,.8);opacity:0;transition:opacity .2s}
+#center small{display:block;font-size:18px;color:#e9d6b2;font-weight:700;margin-top:6px}
+#popup{position:absolute;left:0;right:0;top:60%;text-align:center;font-size:30px;font-weight:900;color:#ffe066;text-shadow:0 2px 0 #000,0 0 14px #ff9a00;opacity:0}
+#feed{position:absolute;right:16px;top:14px;text-align:right;font-size:13px;line-height:1.8}
+#feed div{background:rgba(0,0,0,.5);padding:1px 10px;border-radius:3px;margin-bottom:3px}
+#dmgflash{position:absolute;inset:0;box-shadow:inset 0 0 160px rgba(200,0,0,.0);transition:box-shadow .3s}
+#stunfx{position:absolute;inset:0;background:radial-gradient(transparent 45%,rgba(255,230,120,.25));opacity:0;transition:opacity .2s}
+#board{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(18,14,10,.9);border:2px solid #6b5333;border-radius:8px;padding:14px 20px;min-width:380px}
+#board table{width:100%;border-collapse:collapse;font-size:14px}#board td,#board th{padding:4px 8px;text-align:left}#board th{color:#c9b38b;font-weight:600}
+#spec{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);background:rgba(0,0,0,.5);padding:6px 14px;border-radius:4px;font-size:14px}
+#clickme{position:absolute;left:50%;top:62%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 16px;border-radius:5px;font-size:15px;color:#ffe2a0}
+#prep{position:absolute;left:50%;top:18%;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:8px 16px;border-radius:6px;font-size:15px;color:#f0deb8;text-align:center}
+#prep b{color:#ffcf6a}
+#menuBtn{position:absolute;left:12px;top:10px;pointer-events:auto}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud" class="hide">
+  <div id="dmgflash"></div><div id="stunfx"></div>
+  <div id="topbar"><div id="roundtxt">1 라운드</div><div id="scores" style="display:flex;gap:6px"></div></div>
+  <div id="feed"></div>
+  <div id="cross"><div class="ring"></div><div class="c"></div><i class="adir" id="ad-O"></i><i class="adir" id="ad-S"></i><i class="adir" id="ad-L"></i><i class="adir" id="ad-R"></i></div>
+  <div id="incoming"><i></i></div>
+  <div id="hitmark"></div>
+  <div id="center"></div>
+  <div id="popup"></div>
+  <div id="prep" class="hide"></div>
+  <div id="spec" class="hide"></div>
+  <div id="clickme" class="hide">화면을 클릭하면 조작 시작</div>
+  <div id="bottom">
+    <div id="hpwrap"><div id="hplag"></div><div id="hpbar"></div><div id="hptxt">100</div></div>
+    <div id="stwrap"><div id="stbar"></div><span id="sttxt">스태미나</span></div>
+    <div id="winfo"><span class="wn" id="wname">롱소드</span><span id="wclass" style="color:#c9b38b;margin-right:auto"></span><div id="dash"><span class="cd" id="dashcd"></span>💨 대쉬 <b>E</b></div><div id="potion"><span class="ico"></span>회복약 <b>Q</b></div></div>
+  </div>
+  <div id="keys">
+    공격 <b>좌클릭</b> · 방향 <b>마우스 움직임</b><br>
+    방어 <b>우클릭</b>(누르기) · 패링 <b>F</b><br>
+    회복약 <b>Q</b> · 대쉬 <b>E</b>(4초) · 달리기 <b>Shift</b> · 점프 <b>Space</b><br>
+    무기 바꾸기 <b>B</b>(준비 시간) · 점수 <b>Tab</b> · 메뉴 <b>Esc</b>
+  </div>
+  <div id="board" class="hide"></div>
+</div>
+
+<!-- 첫 화면 -->
+<div id="title" class="screen">
+  <div class="panel" style="max-width:560px">
+    <h1>⚔ 강철 결투장</h1>
+    <div class="sub">중세 무기로 친구들과 싸우는 3D 결투 게임</div>
+    <div class="row"><label>내 이름</label><input id="nick" maxlength="10" style="width:180px"></div>
+    <div class="row" style="flex-direction:column;gap:10px;margin-top:16px">
+      <button class="btn big grn" id="b-solo">⚔ 혼자 연습 (봇과 대전)</button>
+      <button class="btn big" id="b-host">🏰 방 만들기 (친구와)</button>
+      <div class="row" style="margin:0"><input id="joincode" maxlength="6" placeholder="방 코드" style="width:130px;text-transform:uppercase;letter-spacing:4px;text-align:center"><button class="btn" id="b-join">참가</button></div>
+      <button class="btn sm" id="b-weapon">🗡 무기 미리 고르기</button>
+    </div>
+    <div class="status" id="tstatus"></div>
+    <div class="help">
+      무기는 <b>무거운 7 · 중간 7 · 가벼운 7</b> 가지 — 같은 등급이어도 능력치가 다 달라요<br>
+      <b>패링</b>: 상대가 휘두르려고 무기를 든 곳(빨갛게 빛나요)에 조준점을 정확히 대고 <b>F</b> — 맞기 직전에 누르면 상대가 기절하고 약간 다쳐요<br>
+      <b>방어</b>: 우클릭을 누르고 있으면 받는 대미지가 조금 줄어요 · <b>회복약</b>은 한 판에 하나 (Q)<br>
+      <b>달리기</b>(Shift)는 스태미나를 써요 — 다 쓰면 달리기·공격을 못 해요 · <b>대쉬</b>(E)는 4초마다<br>
+      친구는 같은 사이트에서 <b>방 코드</b>를 넣고 참가해요 · PC 전용
+    </div>
+  </div>
+</div>
+
+<!-- 로비 -->
+<div id="lobby" class="screen hide">
+  <div class="panel">
+    <div class="cols">
+      <div>
+        <h3 id="lb-title">방 코드</h3>
+        <div class="code" id="lb-code">-----</div>
+        <h3>참가자</h3>
+        <ul class="plist" id="lb-players"></ul>
+        <div class="status" id="lstatus"></div>
+      </div>
+      <div>
+        <h3>설정 <span id="lb-hostonly" style="font-size:12px;color:#a8977a"></span></h3>
+        <div class="set">
+          <label>맵</label><select id="s-map"></select>
+          <label>모드</label><select id="s-mode"><option value="ffa">개인전 (마지막 생존자)</option><option value="team">팀전 (2팀)</option></select>
+          <label>승리 라운드</label><select id="s-target"><option>3</option><option selected>5</option><option>7</option></select>
+          <label>봇 수</label><select id="s-bots"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select>
+          <label>봇 실력</label><select id="s-diff"><option value="0">쉬움</option><option value="1" selected>보통</option><option value="2">어려움</option></select>
+        </div>
+        <h3>내 무기</h3>
+        <div class="row" style="justify-content:flex-start"><span id="lb-weapon" style="font-weight:800;color:#ffe2a0;font-size:17px"></span><button class="btn sm" id="b-lweapon">무기 고르기</button></div>
+        <div class="row" style="margin-top:18px">
+          <button class="btn big grn" id="b-start">게임 시작</button>
+          <button class="btn red" id="b-leave">나가기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 무기 고르기 -->
+<div id="wpick" class="screen hide" style="z-index:30">
+  <div class="panel">
+    <h3 style="text-align:center;font-size:22px">무기 고르기</h3>
+    <div class="tabs"><button class="tab" data-c="heavy">무거운 무기</button><button class="tab" data-c="medium">중간 무기</button><button class="tab" data-c="light">가벼운 무기</button></div>
+    <div id="wclassinfo" style="text-align:center;color:#b9a582;font-size:13px;margin-bottom:10px"></div>
+    <div id="wgrid"></div>
+    <div class="row" style="margin-top:14px"><button class="btn big" id="b-wdone">확인</button></div>
+  </div>
+</div>
+
+<!-- 결과 -->
+<div id="result" class="screen hide">
+  <div class="panel" style="max-width:520px;text-align:center">
+    <h1 id="rs-title" style="font-size:38px">승리!</h1>
+    <div id="rs-body" style="margin:12px 0 18px;font-size:16px;line-height:1.8"></div>
+    <div class="row"><button class="btn big" id="b-tolobby">로비로</button></div>
+  </div>
+</div>
+
+<!-- 일시정지 -->
+<div id="pause" class="screen hide">
+  <div class="panel" style="max-width:420px;text-align:center">
+    <h3 style="font-size:22px">메뉴</h3>
+    <div class="row" style="flex-direction:column;gap:10px;margin-top:10px">
+      <button class="btn big grn" id="b-resume">계속하기</button>
+      <div class="row" style="margin:0"><label>마우스 감도</label><input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1" style="width:150px;padding:0"></div>
+      <div class="row" style="margin:0"><label>소리</label><input id="vol" type="range" min="0" max="1" step="0.05" value="0.7" style="width:150px;padding:0"></div>
+      <button class="btn red" id="b-quit">게임 나가기</button>
+    </div>
+  </div>
+</div>
+
+<script>/*THREE*/</script>
+<script>/*FX3D*/</script>
+<script>
+'use strict';
+/*GAME*/
+</script>
+</body>
+</html>

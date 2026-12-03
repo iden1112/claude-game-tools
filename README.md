@@ -6,7 +6,7 @@
 
 ```
 games/
-├── shooting/   슈팅·액션     훈련장 1v1 · 하늘 전선
+├── shooting/   슈팅·액션     강철 결투장 · 훈련장 1v1 · 하늘 전선
 ├── racing/     레이싱·비행   무한 드라이브 · 스카이 링 러시
 ├── fishing/    낚시          픽셀 피싱 빌리지(최신·이전) · 바다낚시 · 낚싯배 강화 단계
 ├── healing/    힐링·키우기   고래 등 농장 · 작은 행성 정원
@@ -15,6 +15,7 @@ games/
 └── tools/      도구·미리보기 비행기 모델 미리보기 · 3D 게임 도구 미리보기
 source/training-1v1/          훈련장 1v1 원본 코드 (src/*.js 를 build.py 로 합쳐요)
 source/stock-city/            주식왕 시티 원본 코드 (src/*.js + shell.html → build.py)
+source/iron-arena/            강철 결투장 원본 코드 (src/*.js + template.html → build.py, three.min.js 는 main 의 vendor 에서)
 ```
 
 - 게임 하나만 바로 열기: `https://iden1112.github.io/claude-game-tools/games/<분류>/<게임>/`

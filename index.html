@@ -102,6 +102,7 @@ const FOLDERS = [
 ];
 const GAMES = [
   { f: 'life', id: 'stock-city', name: '주식왕 시티', emoji: '📈', desc: '1인칭 오픈월드: 알바·주식·부동산, 모든 건물 출입·엘리베이터·NPC 대화, 총·은행 털기·경찰 수배 별. 스카이 타워를 사면 클리어', pc: true },
+  { f: 'shooting', id: 'iron-arena', name: '강철 결투장', emoji: '⚔️', desc: '중세 무기 21종으로 친구들과 싸우는 3D 결투 (패링·방어·대쉬·스태미나, 맵 4개, 봇 연습)', pc: true },
   { f: 'shooting', id: 'training-1v1', name: '훈련장 1v1', emoji: '🔫', desc: '배그 스타일 1대1·팀전·AI 대전·사격 훈련장 (친구와 온라인)', pc: true },
   { f: 'shooting', id: 'sky-front', name: '하늘 전선', emoji: '✈️', desc: '3D 공중전' },
   { f: 'racing', id: 'infinite-drive', name: '무한 드라이브', emoji: '🚗', desc: '끝없는 월드를 달리는 3D 자동차 게임' },
@@ -126,6 +127,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const DESK = [
   { kind: 'pc', name: '내 PC', emoji: '🖥️' },
   ...FOLDERS.map(f => ({ kind: 'folder', id: f.id, name: f.name, emoji: f.emoji })),
+  { kind: 'game', id: 'iron-arena', name: '강철 결투장', emoji: '⚔️' },
   { kind: 'game', id: 'training-1v1', name: '훈련장 1v1', emoji: '🔫' },
   { kind: 'game', id: 'stock-city', name: '주식왕 시티', emoji: '📈' },
   { kind: 'link', name: 'GitHub', emoji: '🐙', href: 'https://github.com/iden1112/claude-game-tools' },
