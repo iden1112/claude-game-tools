@@ -243,7 +243,7 @@ const COMBAT = (() => {
     const v = $('hurt'); v.style.opacity = 0.7; setTimeout(() => (v.style.opacity = 0), 150);
     if (C.hp <= 0) C.wasted();
   };
-  C.hudHp = () => { $('hpBar').style.width = Math.max(0, C.hp) + '%'; $('arBar').style.width = Math.max(0, C.armor) + '%'; $('hpTxt').textContent = `${Math.max(0, Math.round(C.hp))}${C.armor > 0 ? ' +🛡️' + Math.round(C.armor) : ''}`; };
+  C.hudHp = () => { $('hpBar').style.width = Math.max(0, C.hp) + '%'; $('arBar').style.width = Math.max(0, C.armor) + '%'; $('hpTxt').textContent = `${Math.max(0, Math.round(C.hp))}${C.armor > 0 ? ' 🛡' + Math.round(C.armor) : ''}`; };
   C.hud = () => {
     const id = C.cur(), w = C.W[id], g = guns()[id];
     $('wep').innerHTML = `<span style="font-size:22px">${w.em}</span> <b>${w.name}</b>${g ? ` <span class="ammo">${g.mag}<small>/${g.ammo}</small></span>` : ''}<div style="font-size:10px;opacity:.7">클릭 공격 · R 장전 · 휠/Q 무기 바꾸기</div>`;

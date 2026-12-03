@@ -10,7 +10,7 @@ const UI = (() => {
   };
   U.hud = () => {
     const open = MARKET.isOpen();
-    $('clock').innerHTML = `<span>📅 ${S.day}일차</span><span>${S.weather === 'rain' ? '🌧️' : '☀️'} ${hhmm(S.time)}</span><span class="mk ${open ? '' : 'off'}">${open ? '장 열림' : '장 마감'}</span>`;
+    $('clock').innerHTML = `<span>📅 ${S.day}일</span><span>${S.weather === 'rain' ? '🌧️' : '☀️'} ${hhmm(S.time)}</span><span class="mk ${open ? '' : 'off'}">${open ? '장 열림' : '장 마감'}</span>`;
     $('money').textContent = '💵 ' + won(S.cash);
     const pv = MARKET.portfolioValue();
     $('asset').textContent = `주식 ${wonShort(pv)} · 총자산 ${wonShort(S.cash + pv)} / 목표 10억`;
@@ -320,6 +320,7 @@ const UI = (() => {
   };
   $('mClose').onclick = () => U.closeModal();
   $('phoneBtn').onclick = () => U.togglePhone();
+  $('setBtn').onclick = () => { if (G.modalOpen) return; U.openApp('set', true); };
   $('phoneX').onclick = () => G.phoneOpen && U.togglePhone();
   return U;
 })();

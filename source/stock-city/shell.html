@@ -11,28 +11,18 @@ canvas#c{display:block;width:100vw;height:100vh;touch-action:none}
 .hidden{display:none!important}
 button{font-family:inherit;cursor:pointer}
 /* HUD */
-#hud{position:fixed;left:12px;top:12px;pointer-events:none;display:flex;flex-direction:column;gap:6px;z-index:5}
 .card{background:rgba(12,18,30,.72);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:8px 12px;backdrop-filter:blur(6px)}
-#clock{font-size:15px;font-weight:700;display:flex;gap:10px;align-items:center}
-#clock .mk{font-size:11px;padding:2px 7px;border-radius:8px;background:#2a9d5b}
-#clock .mk.off{background:#6b6b78}
-#money{font-size:20px;font-weight:800;color:#ffe066}
-#asset{font-size:12px;color:#c9d3e6}
-#energyWrap,#hpWrap{width:190px}
-#hpWrap .lbl{font-size:11px;color:#c9d3e6;display:flex;justify-content:space-between}
-#fsBtn{position:fixed;right:12px;top:10px;z-index:21;width:42px;height:42px;border-radius:12px;border:1px solid #ffffff30;background:rgba(12,18,30,.75);color:#fff;font-size:20px}
-#stars{position:fixed;right:64px;top:8px;z-index:6;font-size:30px;color:#ffe066;text-shadow:0 2px 0 #7a5a00,0 0 10px #000;letter-spacing:2px;pointer-events:none}
+#stars{position:fixed;right:160px;top:6px;z-index:6;font-size:30px;color:#ffe066;text-shadow:0 2px 0 #7a5a00,0 0 10px #000;letter-spacing:2px;pointer-events:none}
 #stars.flash{animation:sfl .6s infinite}@keyframes sfl{50%{opacity:.35}}
-#wep{position:fixed;right:86px;bottom:40px;z-index:5;background:rgba(12,18,30,.72);border:1px solid #ffffff20;border-radius:12px;padding:6px 12px;font-size:14px;pointer-events:none}
+#wep{position:fixed;right:8px;top:58px;z-index:5;background:rgba(12,18,30,.72);border:1px solid #ffffff20;border-radius:12px;padding:6px 12px;font-size:14px;pointer-events:none}
 #wep .ammo{font-size:20px;font-weight:900;color:#ffe066}#wep small{font-size:12px;color:#c9d3e6}
 #hurt{position:fixed;inset:0;z-index:9;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 160px 40px rgba(255,0,0,.75)}
 #bigmsg{position:fixed;inset:0;z-index:38;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-size:72px;font-weight:900;color:#ff6b6b;text-shadow:0 6px 0 #000}
 #bigmsg small{font-size:20px;color:#fff;margin-top:10px}
 #robBar{position:fixed;left:50%;top:120px;transform:translateX(-50%);z-index:7;background:rgba(12,18,30,.85);border:2px solid #ffe066;border-radius:12px;padding:8px 16px;font-weight:800;min-width:260px;text-align:center;pointer-events:none}
 #robBar i{display:block;height:6px;background:#ffe066;margin-top:6px;border-radius:3px}
-#obj{top:58px!important}
-#energyWrap .lbl{font-size:11px;color:#c9d3e6;display:flex;justify-content:space-between}
-.bar{height:8px;border-radius:5px;background:#2b3446;overflow:hidden;margin-top:3px}
+#obj{top:104px!important}
+.bar{height:7px;border-radius:5px;background:#2b3446;overflow:hidden;margin-top:3px}
 .bar>i{display:block;height:100%;background:linear-gradient(90deg,#3ad07a,#b6f05a);width:100%;transition:width .3s}
 #obj{position:fixed;right:12px;top:12px;max-width:300px;z-index:5;pointer-events:none}
 #obj .t{font-size:12px;color:#9fd0ff;font-weight:700}
@@ -58,10 +48,21 @@ button{font-family:inherit;cursor:pointer}
 #bubble:after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
 #keys{position:fixed;left:12px;bottom:36px;z-index:4;font-size:11px;color:#c9d3e6;line-height:1.6;pointer-events:none}
 #keys kbd{background:#ffffff22;border-radius:4px;padding:0 5px;font-family:inherit;color:#fff}
+/* 정보창 (작게 한 줄씩) */
+#hud{position:fixed;left:8px;top:8px;pointer-events:none;z-index:5;width:205px;padding:6px 10px;display:flex;flex-direction:column;gap:2px}
+#clock{font-size:12px;font-weight:700;display:flex;gap:6px;align-items:center;white-space:nowrap}
+#clock .mk{font-size:10px;padding:1px 6px;border-radius:7px;background:#2a9d5b}#clock .mk.off{background:#6b6b78}
+#money{font-size:15px;font-weight:800;color:#ffe066;line-height:1.2}
+#asset{font-size:10px;color:#c9d3e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .hb{display:flex;align-items:center;gap:5px;font-size:11px}#hud .hb .bar{flex:1;margin:0}#hud .hb b{font-size:10px;min-width:44px;text-align:right;color:#c9d3e6}
+#hud .bar.ar{height:3px;margin:0 0 0 20px}
+/* 오른쪽 위 버튼 줄: 설정 · 휴대폰 · 전체화면 */
+#tools{position:fixed;right:8px;top:8px;z-index:22;display:flex;gap:6px}
+#tools button{width:44px;height:44px;border-radius:12px;border:1px solid #ffffff30;background:rgba(12,18,30,.8);color:#fff;font-size:20px;position:relative;padding:0}
+#phoneBtn .dot{position:absolute;right:3px;top:3px;width:10px;height:10px;border-radius:50%;background:#ff4d6d;display:none}
 /* phone */
-#phoneBtn{position:fixed;right:14px;bottom:40px;z-index:8;width:58px;height:58px;border-radius:18px;border:none;background:linear-gradient(160deg,#3b4a6b,#1b2236);color:#fff;font-size:26px;box-shadow:0 6px 18px #0007}
 #phoneBtn .dot{position:absolute;right:6px;top:6px;width:12px;height:12px;border-radius:50%;background:#ff4d6d;display:none}
-#phone{position:fixed;right:18px;bottom:40px;width:340px;height:min(650px,calc(100vh - 60px));z-index:20;background:#111;border-radius:38px;padding:12px;box-shadow:0 20px 60px #000a,inset 0 0 0 2px #444;transform-origin:bottom right;animation:pin .25s ease-out}
+#phone{position:fixed;right:18px;top:60px;width:340px;height:min(650px,calc(100vh - 70px));z-index:20;background:#111;border-radius:38px;padding:12px;box-shadow:0 20px 60px #000a,inset 0 0 0 2px #444;transform-origin:top right;animation:pin .25s ease-out}
 @keyframes pin{from{transform:translateY(40px) scale(.9);opacity:0}to{transform:none;opacity:1}}
 #screen{width:100%;height:100%;border-radius:28px;overflow:hidden;background:linear-gradient(170deg,#4b6cb7,#182848);position:relative;color:#fff;display:flex;flex-direction:column}
 #sbar{height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;font-weight:700;flex:none}
@@ -111,10 +112,18 @@ canvas.chart{width:100%;height:150px;background:#fff;border-radius:12px;display:
 #fishIcon{position:absolute;left:50%;font-size:26px;margin-left:-15px}
 #fishProg{position:absolute;right:0;bottom:0;width:6px;background:#ffd43b}
 /* touch */
-#touch{position:fixed;inset:0;z-index:3;pointer-events:none}
-#stick{position:absolute;left:28px;bottom:60px;width:130px;height:130px;border-radius:50%;background:#ffffff18;border:2px solid #ffffff30;pointer-events:auto}
-#stick i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#ffffff55}
-.tb2{position:absolute;pointer-events:auto;width:64px;height:64px;border-radius:50%;border:2px solid #ffffff40;background:#00000055;color:#fff;font-size:15px;font-weight:900}
+#touch{position:fixed;inset:0;z-index:12;pointer-events:none;--b:min(58px,13vmin)}
+#stick{position:absolute;left:18px;bottom:28px;width:min(130px,32vmin);height:min(130px,32vmin);border-radius:50%;background:#ffffff18;border:2px solid #ffffff30;pointer-events:auto}
+#stick i{position:absolute;left:calc(50% - 25px);top:calc(50% - 25px);width:50px;height:50px;border-radius:50%;background:#ffffff55}
+.tb2{position:absolute;pointer-events:auto;width:var(--b);height:var(--b);border-radius:50%;border:2px solid #ffffff40;background:#00000066;color:#fff;font-size:13px;font-weight:900;padding:0}
+#tA{right:14px;bottom:26px;width:calc(var(--b)*1.35);height:calc(var(--b)*1.35);font-size:24px;background:#e0313199}
+#tE{right:calc(22px + var(--b)*1.4);bottom:20px;font-size:17px;background:#ffe06655}
+#tJ{right:18px;bottom:calc(34px + var(--b)*1.4)}
+#tR{right:calc(26px + var(--b)*1.3);bottom:calc(28px + var(--b)*1.1)}
+#tF{right:calc(30px + var(--b)*2.4);bottom:18px}
+#tW,#tV,#tG{width:calc(var(--b)*.8);height:calc(var(--b)*.8);font-size:11px;bottom:22px}
+#tW{right:calc(38px + var(--b)*3.4)}#tV{right:calc(44px + var(--b)*4.2)}#tG{right:calc(50px + var(--b)*5)}
+@media (orientation:portrait){#tW,#tV,#tG{bottom:calc(46px + var(--b)*2.6)}#tW{right:14px}#tV{right:calc(20px + var(--b)*.8)}#tG{right:calc(26px + var(--b)*1.6)}}
 #intro{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 50% 40%,rgba(20,35,70,.55),rgba(8,12,24,.85));display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
 #intro h1{font-size:44px;margin:0;color:#ffe066;text-shadow:0 4px 0 #b07800,0 8px 20px #0008;letter-spacing:2px}
 #intro p{color:#c9d3e6;max-width:520px;line-height:1.6}
@@ -135,17 +144,18 @@ canvas.chart{width:100%;height:150px;background:#fff;border-radius:12px;display:
 #modal.side{background:transparent;justify-content:flex-end;align-items:flex-start;pointer-events:none}
 #modal.side #mbox{width:min(470px,96vw);margin:10px;pointer-events:auto}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:35;transition:opacity .35s}
-@media (max-width:700px){#hud{transform:scale(.72);transform-origin:top left} #wep{bottom:auto;top:44px;right:8px;font-size:12px;padding:4px 8px} #wep div{display:none} #stars{font-size:22px} #toasts{top:250px} .toast{font-size:12px;padding:7px 12px} .toast .ic{font-size:18px} #phone{right:6px;left:6px;width:auto;bottom:10px;height:calc(100vh - 20px)} #keys{display:none} #obj{max-width:200px} #obj .d{font-size:12px} #money{font-size:17px}}
+@media (max-width:900px),(max-height:500px){#hud{width:170px;padding:4px 8px}#money{font-size:13px}#asset{display:none}#clock{font-size:11px} #wep{font-size:12px;padding:3px 8px}#wep div{display:none}#wep span{font-size:16px!important} #stars{font-size:20px;right:156px;top:12px} #toasts{top:auto;bottom:40%}.toast{font-size:12px;padding:6px 10px}.toast .ic{font-size:16px} #obj{max-width:42vw;padding:5px 8px}#obj .d{font-size:11px}#obj .t{font-size:10px} #keys{display:none} #ticker{height:20px;line-height:20px;font-size:11px} #prompt{bottom:auto;top:24%} #prompt .p{font-size:13px;padding:6px 12px} #phone{right:6px;left:6px;top:58px;width:auto;height:calc(100vh - 66px);bottom:auto} #talk{bottom:6px;padding:8px 10px}#talk .tface{width:54px;height:54px;font-size:38px}#talk .ttext{font-size:13px;min-height:30px}#talk .tch button{font-size:12px;padding:5px 8px}}
 </style>
 </head>
 <body>
 <div id="loading">도시를 짓는 중…</div>
 <canvas id="c"></canvas>
-<div id="hud">
-  <div class="card" id="clock"></div>
-  <div class="card"><div id="money"></div><div id="asset"></div></div>
-  <div class="card" id="hpWrap"><div class="lbl"><span>❤️ 생명력</span><span id="hpTxt">100</span></div><div class="bar"><i id="hpBar" style="background:linear-gradient(90deg,#e03131,#ff8787)"></i></div><div class="bar" style="height:4px"><i id="arBar" style="width:0;background:#4dabf7"></i></div></div>
-  <div class="card" id="energyWrap"><div class="lbl"><span>⚡ 체력</span><span id="energyTxt"></span></div><div class="bar"><i id="energyBar"></i></div></div>
+<div id="hud" class="card">
+  <div id="clock"></div>
+  <div id="money"></div><div id="asset"></div>
+  <div class="hb"><span>❤️</span><div class="bar"><i id="hpBar" style="background:linear-gradient(90deg,#e03131,#ff8787)"></i></div><b id="hpTxt">100</b></div>
+  <div class="bar ar"><i id="arBar" style="width:0;background:#4dabf7"></i></div>
+  <div class="hb"><span>⚡</span><div class="bar"><i id="energyBar"></i></div><b id="energyTxt"></b></div>
 </div>
 <div id="obj" class="card hidden"><div class="t" id="objT"></div><div class="d" id="objD"></div><div class="dist" id="objDist"></div></div>
 <svg id="arrow" class="hidden" viewBox="0 0 46 46"><path d="M23 3 L40 40 L23 31 L6 40 Z" fill="#ffe066" stroke="#7a5a00" stroke-width="2"/></svg>
@@ -154,21 +164,21 @@ canvas.chart{width:100%;height:150px;background:#fff;border-radius:12px;display:
 <div id="bubble" class="hidden"></div>
 <div id="ticker"><span id="tickerTxt"></span></div>
 <div id="keys">화면 클릭 → 마우스로 둘러보기 · <kbd>WASD</kbd> 이동 <kbd>Shift</kbd> 달리기 <kbd>E</kbd> 상호작용·말 걸기 <kbd>F</kbd> 탈것<br><kbd>V</kbd> 차 시점 <kbd>Space</kbd> 점프 <kbd>클릭</kbd> 공격 <kbd>1~5</kbd>/<kbd>Q</kbd> 무기 <kbd>R</kbd> 장전 <kbd>P</kbd> 휴대폰 <kbd>M</kbd> 지도 <kbd>I</kbd> 가방 <kbd>G</kbd> 춤 <kbd>Esc</kbd> 마우스 풀기</div>
-<button id="phoneBtn">📱<span class="dot" id="phoneDot"></span></button>
+<div id="tools"><button id="setBtn" title="설정">⚙️</button><button id="phoneBtn" title="휴대폰 (P)">📱<span class="dot" id="phoneDot"></span></button><button id="fsBtn" title="전체화면">⛶</button></div>
 <div id="phone" class="hidden"><div id="screen"><div id="sbar"><span id="sTime">07:00</span><span>📶 🔋 <b id="phoneX" style="margin-left:8px;cursor:pointer;background:#0004;border-radius:8px;padding:1px 7px">✕</b></span></div><div id="appArea"></div><div id="phoneBar"><i id="phoneHome"></i></div></div></div>
 <div id="modal" class="hidden"><div id="mbox"><div class="mh"><span id="mTitle"></span><button id="mClose">✕</button></div><div class="mb" id="mBody"></div></div></div>
 <div id="touch" class="hidden"><div id="stick"><i></i></div>
-  <button class="tb2" id="tE" style="right:26px;bottom:200px">E</button>
-  <button class="tb2" id="tF" style="right:100px;bottom:150px">탑승</button>
-  <button class="tb2" id="tR" style="right:26px;bottom:120px;font-size:13px">달리기</button>
-  <button class="tb2" id="tG" style="right:170px;bottom:260px;font-size:13px">춤</button>
-  <button class="tb2" id="tA" style="right:100px;bottom:240px;font-size:22px;width:76px;height:76px;background:#e0313188">👊</button>
-  <button class="tb2" id="tJ" style="right:180px;bottom:170px;font-size:13px">점프</button>
-  <button class="tb2" id="tW" style="right:26px;bottom:280px;font-size:13px">무기</button>
-  <button class="tb2" id="tV" style="right:26px;bottom:360px;font-size:13px">시점</button>
+  <button class="tb2" id="tE">E</button>
+  <button class="tb2" id="tF">탑승</button>
+  <button class="tb2" id="tR">달리기</button>
+  <button class="tb2" id="tG">춤</button>
+  <button class="tb2" id="tA">👊</button>
+  <button class="tb2" id="tJ">점프</button>
+  <button class="tb2" id="tW">무기</button>
+  <button class="tb2" id="tV">시점</button>
 </div>
 <div id="fade"></div>
-<button id="fsBtn" title="전체화면 (F11)">⛶</button><div id="stars"></div><div id="wep"></div><div id="hurt"></div><div id="bigmsg" class="hidden"></div><div id="robBar" class="hidden"></div>
+<div id="stars"></div><div id="wep"></div><div id="hurt"></div><div id="bigmsg" class="hidden"></div><div id="robBar" class="hidden"></div>
 <div id="cross"></div>
 <div id="elevInd" class="hidden"></div>
 <div id="talk" class="hidden"><div class="tface" id="tFace"></div><div class="tbody"><div class="tname" id="tName"></div><div class="ttext" id="tText"></div><div class="tch" id="tCh"></div></div></div>
