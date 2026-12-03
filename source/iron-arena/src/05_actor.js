@@ -152,7 +152,7 @@ function updateActorVisual(a, dt, t) {
   a.model.position.copy(a.pos); a.model.rotation.y = a.yaw;
   animateKnight(a, dt, t);
   if (a._tagHp !== a.hp) a.drawTag();
-  a.tag.visible = a !== G.me && a.alive;
+  a.tag.visible = a !== G.me && a.alive && SETTINGS.tags;
   // 발소리
   if (a.onGround && a.speedNow > 2) { a.stepT += dt * a.speedNow; if (a.stepT > 1.9) { a.stepT = 0; AU.step(a.pos); } }
   // 대쉬 먼지

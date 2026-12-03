@@ -26,6 +26,7 @@ function frame() {
   placeSun(_focus);
   if (FX) { try { FX.update(dt, camera); } catch (e) {} }
   renderer.render(scene, camera);
+  fpsTick(t);
 }
 setInterval(() => { if (document.hidden) netTick(); }, 300);
 requestAnimationFrame(frame);

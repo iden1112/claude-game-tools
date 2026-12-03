@@ -8,8 +8,17 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 
-const SETTINGS = { sens: 1, vol: 0.7, nick: '' };
-try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem('iron_set') || '{}')); } catch (e) {}
+const DEFAULT_KEYS = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', jump: 'Space', parry: 'KeyF', heal: 'KeyQ', dash: 'KeyE', weapon: 'KeyB', board: 'Tab' };
+const DEFAULT_SETTINGS = {
+  sens: 1, invertY: false, swapMouse: false, blockToggle: false, runToggle: false,
+  camDist: 3.2, camSide: 1, fov: 72, shake: true,
+  quality: 2, viewDist: 1, bright: 1, showFps: false,
+  dmgNum: true, keyHelp: true, incoming: true, tags: true, cross: '#ffffff', crossSize: 1,
+  vol: 0.7, sfx: 1,
+};
+const SETTINGS = Object.assign({ nick: '' }, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_KEYS) });
+try { const s = JSON.parse(localStorage.getItem('iron_set') || '{}'); Object.assign(SETTINGS, s, { keys: Object.assign({}, DEFAULT_KEYS, s.keys || {}) }); } catch (e) {}
+const KB = (act) => SETTINGS.keys[act];
 function saveSettings() { try { localStorage.setItem('iron_set', JSON.stringify(SETTINGS)); } catch (e) {} }
 
 // ---------- 렌더러 ----------
@@ -63,19 +72,21 @@ const KEYS = {};
 const MOUSE = { l: false, r: false, dx: 0, dy: 0, hist: [] };
 let pointerLocked = false;
 addEventListener('keydown', (e) => {
+  if (window.keyCapture) { e.preventDefault(); keyCapture(e.code); return; }
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   KEYS[e.code] = true;
-  if (e.code === 'Tab') e.preventDefault();
+  if (e.code === 'Tab' || (pointerLocked && Object.values(SETTINGS.keys).includes(e.code))) e.preventDefault();
   if (window.onKeyDown) onKeyDown(e.code, e);
 });
 addEventListener('keyup', (e) => { KEYS[e.code] = false; });
 addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; MOUSE.l = MOUSE.r = false; });
 renderer.domElement.addEventListener('mousedown', (e) => {
   if (!pointerLocked) { if (window.wantLock && wantLock()) lockPointer(); return; }
-  if (e.button === 0) { MOUSE.l = true; window.onAttackPress && onAttackPress(); }
-  if (e.button === 2) MOUSE.r = true;
+  const atk = SETTINGS.swapMouse ? 2 : 0, blk = SETTINGS.swapMouse ? 0 : 2;
+  if (e.button === atk) { MOUSE.l = true; window.onAttackPress && onAttackPress(); }
+  if (e.button === blk) { MOUSE.r = true; MOUSE.blockOn = !MOUSE.blockOn; }
 });
-addEventListener('mouseup', (e) => { if (e.button === 0) MOUSE.l = false; if (e.button === 2) MOUSE.r = false; });
+addEventListener('mouseup', (e) => { const atk = SETTINGS.swapMouse ? 2 : 0, blk = SETTINGS.swapMouse ? 0 : 2; if (e.button === atk) MOUSE.l = false; if (e.button === blk) MOUSE.r = false; });
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('mousemove', (e) => {
   if (!pointerLocked) return;
@@ -102,7 +113,7 @@ const AU = {
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-    this.master = this.ctx.createGain(); this.master.gain.value = SETTINGS.vol; this.master.connect(this.ctx.destination);
+    this.master = this.ctx.createGain(); this.master.gain.value = SETTINGS.vol * SETTINGS.sfx; this.master.connect(this.ctx.destination);
     const len = this.ctx.sampleRate; this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   },

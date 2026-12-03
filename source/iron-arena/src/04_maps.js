@@ -293,6 +293,7 @@ function buildMap(id) {
   const b = WORLD.bound + 1, H = 30;
   col(-b - 2, 0, -b - 2, b + 2, H, -b); col(-b - 2, 0, b, b + 2, H, b + 2); col(-b - 2, 0, -b, -b, H, b); col(b, 0, -b, b + 2, H, b);
   buildGrid();
+  if (window.applyView) applyView();
 }
 // 충돌 상자를 칸으로 나눠 빨리 찾기
 const GRID = { cell: 4, map: new Map() };

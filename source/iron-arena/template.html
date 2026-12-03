@@ -53,10 +53,24 @@ h3{color:#f0d49a;font-size:16px;margin:4px 0 8px}
 .bar span{width:34px}.bar i{flex:1;height:6px;background:#2b2118;border-radius:3px;overflow:hidden;position:relative}
 .bar i b{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#c9842e,#ffd27a)}
 .bar em{font-style:normal;width:30px;text-align:right;color:#eadbb9}
+.stabs{display:flex;gap:6px;justify-content:center;margin:6px 0 14px;flex-wrap:wrap}
+.stab{padding:7px 16px;border-radius:6px;border:1px solid #6b5333;background:#1a140e;color:#d6c29c;font-weight:700}
+.stab.on{background:linear-gradient(#8a6a3a,#5d4423);color:#fff}
+#sbody{max-height:58vh;overflow:auto;padding:0 6px}
+.srow{display:grid;grid-template-columns:170px 1fr 70px;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.05)}
+.srow .lb{color:#e6d4ae;font-size:14px}.srow .lb small{display:block;color:#9c8a6c;font-size:11.5px;margin-top:2px}
+.srow .val{color:#ffe2a0;font-weight:700;text-align:right;font-size:13px}
+.srow input[type=range]{width:100%;padding:0;accent-color:#d8a040}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{padding:5px 12px;border-radius:5px;border:1px solid #6b5333;background:#140f0b;color:#d6c29c;font-size:13px}
+.seg button.on{background:linear-gradient(#8a6a3a,#5d4423);color:#fff;border-color:#b48d52}
+.kbtn{min-width:120px;padding:6px 12px;border-radius:5px;border:1px solid #6b5333;background:#140f0b;color:#ffe2a0;font-weight:800}
+.kbtn.wait{background:#5d4423;color:#fff;animation:blink .5s infinite alternate}
+#fps{position:absolute;left:12px;top:48px;font:700 12px monospace;color:#9fe68f;text-shadow:0 1px 2px #000}
 /* ---------- HUD ---------- */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
 #cross{position:absolute;left:50%;top:50%;width:0;height:0}
-#cross .c{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.8)}
+#cross{transform:scale(var(--cs,1))}
+#cross .c{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--cc,#fff);box-shadow:0 0 0 1.5px rgba(0,0,0,.8)}
 #cross .ring{position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.18)}
 .adir{position:absolute;width:0;height:0;border:9px solid transparent;opacity:.25;transition:opacity .08s}
 #ad-O{left:-9px;top:-46px;border-bottom:13px solid #fff;border-top:0}
@@ -137,6 +151,7 @@ h3{color:#f0d49a;font-size:16px;margin:4px 0 8px}
     무기 바꾸기 <b>B</b>(준비 시간) · 점수 <b>Tab</b> · 메뉴 <b>Esc</b>
   </div>
   <div id="board" class="hide"></div>
+  <div id="fps" class="hide"></div>
 </div>
 
 <!-- 첫 화면 -->
@@ -149,7 +164,7 @@ h3{color:#f0d49a;font-size:16px;margin:4px 0 8px}
       <button class="btn big grn" id="b-solo">⚔ 혼자 연습 (봇과 대전)</button>
       <button class="btn big" id="b-host">🏰 방 만들기 (친구와)</button>
       <div class="row" style="margin:0"><input id="joincode" maxlength="6" placeholder="방 코드" style="width:130px;text-transform:uppercase;letter-spacing:4px;text-align:center"><button class="btn" id="b-join">참가</button></div>
-      <button class="btn sm" id="b-weapon">🗡 무기 미리 고르기</button>
+      <div class="row" style="margin:0"><button class="btn sm" id="b-weapon">🗡 무기 미리 고르기</button><button class="btn sm" id="b-tsettings">⚙ 설정</button></div>
     </div>
     <div class="status" id="tstatus"></div>
     <div class="help">
@@ -186,6 +201,7 @@ h3{color:#f0d49a;font-size:16px;margin:4px 0 8px}
         <div class="row" style="justify-content:flex-start"><span id="lb-weapon" style="font-weight:800;color:#ffe2a0;font-size:17px"></span><button class="btn sm" id="b-lweapon">무기 고르기</button></div>
         <div class="row" style="margin-top:18px">
           <button class="btn big grn" id="b-start">게임 시작</button>
+          <button class="btn" id="b-lsettings">⚙ 설정</button>
           <button class="btn red" id="b-leave">나가기</button>
         </div>
       </div>
@@ -204,6 +220,16 @@ h3{color:#f0d49a;font-size:16px;margin:4px 0 8px}
   </div>
 </div>
 
+<!-- 설정 -->
+<div id="settings" class="screen hide" style="z-index:40">
+  <div class="panel" style="max-width:720px">
+    <h3 style="text-align:center;font-size:22px">⚙ 설정</h3>
+    <div class="stabs"><button class="stab" data-t="ctrl">조작</button><button class="stab" data-t="view">화면</button><button class="stab" data-t="hud">표시</button><button class="stab" data-t="sound">소리</button><button class="stab" data-t="keys">키 바꾸기</button></div>
+    <div id="sbody"></div>
+    <div class="row" style="margin-top:16px"><button class="btn" id="b-sreset">기본값으로</button><button class="btn big grn" id="b-sdone">닫기</button></div>
+  </div>
+</div>
+
 <!-- 결과 -->
 <div id="result" class="screen hide">
   <div class="panel" style="max-width:520px;text-align:center">
@@ -219,8 +245,7 @@ h3{color:#f0d49a;font-size:16px;margin:4px 0 8px}
     <h3 style="font-size:22px">메뉴</h3>
     <div class="row" style="flex-direction:column;gap:10px;margin-top:10px">
       <button class="btn big grn" id="b-resume">계속하기</button>
-      <div class="row" style="margin:0"><label>마우스 감도</label><input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1" style="width:150px;padding:0"></div>
-      <div class="row" style="margin:0"><label>소리</label><input id="vol" type="range" min="0" max="1" step="0.05" value="0.7" style="width:150px;padding:0"></div>
+      <button class="btn big" id="b-psettings">⚙ 설정</button>
       <button class="btn red" id="b-quit">게임 나가기</button>
     </div>
   </div>

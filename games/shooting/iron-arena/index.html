@@ -53,10 +53,24 @@ h3{color:#f0d49a;font-size:16px;margin:4px 0 8px}
 .bar span{width:34px}.bar i{flex:1;height:6px;background:#2b2118;border-radius:3px;overflow:hidden;position:relative}
 .bar i b{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#c9842e,#ffd27a)}
 .bar em{font-style:normal;width:30px;text-align:right;color:#eadbb9}
+.stabs{display:flex;gap:6px;justify-content:center;margin:6px 0 14px;flex-wrap:wrap}
+.stab{padding:7px 16px;border-radius:6px;border:1px solid #6b5333;background:#1a140e;color:#d6c29c;font-weight:700}
+.stab.on{background:linear-gradient(#8a6a3a,#5d4423);color:#fff}
+#sbody{max-height:58vh;overflow:auto;padding:0 6px}
+.srow{display:grid;grid-template-columns:170px 1fr 70px;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.05)}
+.srow .lb{color:#e6d4ae;font-size:14px}.srow .lb small{display:block;color:#9c8a6c;font-size:11.5px;margin-top:2px}
+.srow .val{color:#ffe2a0;font-weight:700;text-align:right;font-size:13px}
+.srow input[type=range]{width:100%;padding:0;accent-color:#d8a040}
+.seg{display:flex;gap:4px;flex-wrap:wrap}.seg button{padding:5px 12px;border-radius:5px;border:1px solid #6b5333;background:#140f0b;color:#d6c29c;font-size:13px}
+.seg button.on{background:linear-gradient(#8a6a3a,#5d4423);color:#fff;border-color:#b48d52}
+.kbtn{min-width:120px;padding:6px 12px;border-radius:5px;border:1px solid #6b5333;background:#140f0b;color:#ffe2a0;font-weight:800}
+.kbtn.wait{background:#5d4423;color:#fff;animation:blink .5s infinite alternate}
+#fps{position:absolute;left:12px;top:48px;font:700 12px monospace;color:#9fe68f;text-shadow:0 1px 2px #000}
 /* ---------- HUD ---------- */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
 #cross{position:absolute;left:50%;top:50%;width:0;height:0}
-#cross .c{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.8)}
+#cross{transform:scale(var(--cs,1))}
+#cross .c{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--cc,#fff);box-shadow:0 0 0 1.5px rgba(0,0,0,.8)}
 #cross .ring{position:absolute;left:-28px;top:-28px;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.18)}
 .adir{position:absolute;width:0;height:0;border:9px solid transparent;opacity:.25;transition:opacity .08s}
 #ad-O{left:-9px;top:-46px;border-bottom:13px solid #fff;border-top:0}
@@ -137,6 +151,7 @@ h3{color:#f0d49a;font-size:16px;margin:4px 0 8px}
     무기 바꾸기 <b>B</b>(준비 시간) · 점수 <b>Tab</b> · 메뉴 <b>Esc</b>
   </div>
   <div id="board" class="hide"></div>
+  <div id="fps" class="hide"></div>
 </div>
 
 <!-- 첫 화면 -->
@@ -149,7 +164,7 @@ h3{color:#f0d49a;font-size:16px;margin:4px 0 8px}
       <button class="btn big grn" id="b-solo">⚔ 혼자 연습 (봇과 대전)</button>
       <button class="btn big" id="b-host">🏰 방 만들기 (친구와)</button>
       <div class="row" style="margin:0"><input id="joincode" maxlength="6" placeholder="방 코드" style="width:130px;text-transform:uppercase;letter-spacing:4px;text-align:center"><button class="btn" id="b-join">참가</button></div>
-      <button class="btn sm" id="b-weapon">🗡 무기 미리 고르기</button>
+      <div class="row" style="margin:0"><button class="btn sm" id="b-weapon">🗡 무기 미리 고르기</button><button class="btn sm" id="b-tsettings">⚙ 설정</button></div>
     </div>
     <div class="status" id="tstatus"></div>
     <div class="help">
@@ -186,6 +201,7 @@ h3{color:#f0d49a;font-size:16px;margin:4px 0 8px}
         <div class="row" style="justify-content:flex-start"><span id="lb-weapon" style="font-weight:800;color:#ffe2a0;font-size:17px"></span><button class="btn sm" id="b-lweapon">무기 고르기</button></div>
         <div class="row" style="margin-top:18px">
           <button class="btn big grn" id="b-start">게임 시작</button>
+          <button class="btn" id="b-lsettings">⚙ 설정</button>
           <button class="btn red" id="b-leave">나가기</button>
         </div>
       </div>
@@ -204,6 +220,16 @@ h3{color:#f0d49a;font-size:16px;margin:4px 0 8px}
   </div>
 </div>
 
+<!-- 설정 -->
+<div id="settings" class="screen hide" style="z-index:40">
+  <div class="panel" style="max-width:720px">
+    <h3 style="text-align:center;font-size:22px">⚙ 설정</h3>
+    <div class="stabs"><button class="stab" data-t="ctrl">조작</button><button class="stab" data-t="view">화면</button><button class="stab" data-t="hud">표시</button><button class="stab" data-t="sound">소리</button><button class="stab" data-t="keys">키 바꾸기</button></div>
+    <div id="sbody"></div>
+    <div class="row" style="margin-top:16px"><button class="btn" id="b-sreset">기본값으로</button><button class="btn big grn" id="b-sdone">닫기</button></div>
+  </div>
+</div>
+
 <!-- 결과 -->
 <div id="result" class="screen hide">
   <div class="panel" style="max-width:520px;text-align:center">
@@ -219,8 +245,7 @@ h3{color:#f0d49a;font-size:16px;margin:4px 0 8px}
     <h3 style="font-size:22px">메뉴</h3>
     <div class="row" style="flex-direction:column;gap:10px;margin-top:10px">
       <button class="btn big grn" id="b-resume">계속하기</button>
-      <div class="row" style="margin:0"><label>마우스 감도</label><input id="sens" type="range" min="0.3" max="2.5" step="0.1" value="1" style="width:150px;padding:0"></div>
-      <div class="row" style="margin:0"><label>소리</label><input id="vol" type="range" min="0" max="1" step="0.05" value="0.7" style="width:150px;padding:0"></div>
+      <button class="btn big" id="b-psettings">⚙ 설정</button>
       <button class="btn red" id="b-quit">게임 나가기</button>
     </div>
   </div>
@@ -924,8 +949,17 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 
-const SETTINGS = { sens: 1, vol: 0.7, nick: '' };
-try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem('iron_set') || '{}')); } catch (e) {}
+const DEFAULT_KEYS = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', run: 'ShiftLeft', jump: 'Space', parry: 'KeyF', heal: 'KeyQ', dash: 'KeyE', weapon: 'KeyB', board: 'Tab' };
+const DEFAULT_SETTINGS = {
+  sens: 1, invertY: false, swapMouse: false, blockToggle: false, runToggle: false,
+  camDist: 3.2, camSide: 1, fov: 72, shake: true,
+  quality: 2, viewDist: 1, bright: 1, showFps: false,
+  dmgNum: true, keyHelp: true, incoming: true, tags: true, cross: '#ffffff', crossSize: 1,
+  vol: 0.7, sfx: 1,
+};
+const SETTINGS = Object.assign({ nick: '' }, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_KEYS) });
+try { const s = JSON.parse(localStorage.getItem('iron_set') || '{}'); Object.assign(SETTINGS, s, { keys: Object.assign({}, DEFAULT_KEYS, s.keys || {}) }); } catch (e) {}
+const KB = (act) => SETTINGS.keys[act];
 function saveSettings() { try { localStorage.setItem('iron_set', JSON.stringify(SETTINGS)); } catch (e) {} }
 
 // ---------- 렌더러 ----------
@@ -979,19 +1013,21 @@ const KEYS = {};
 const MOUSE = { l: false, r: false, dx: 0, dy: 0, hist: [] };
 let pointerLocked = false;
 addEventListener('keydown', (e) => {
+  if (window.keyCapture) { e.preventDefault(); keyCapture(e.code); return; }
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   KEYS[e.code] = true;
-  if (e.code === 'Tab') e.preventDefault();
+  if (e.code === 'Tab' || (pointerLocked && Object.values(SETTINGS.keys).includes(e.code))) e.preventDefault();
   if (window.onKeyDown) onKeyDown(e.code, e);
 });
 addEventListener('keyup', (e) => { KEYS[e.code] = false; });
 addEventListener('blur', () => { for (const k in KEYS) KEYS[k] = false; MOUSE.l = MOUSE.r = false; });
 renderer.domElement.addEventListener('mousedown', (e) => {
   if (!pointerLocked) { if (window.wantLock && wantLock()) lockPointer(); return; }
-  if (e.button === 0) { MOUSE.l = true; window.onAttackPress && onAttackPress(); }
-  if (e.button === 2) MOUSE.r = true;
+  const atk = SETTINGS.swapMouse ? 2 : 0, blk = SETTINGS.swapMouse ? 0 : 2;
+  if (e.button === atk) { MOUSE.l = true; window.onAttackPress && onAttackPress(); }
+  if (e.button === blk) { MOUSE.r = true; MOUSE.blockOn = !MOUSE.blockOn; }
 });
-addEventListener('mouseup', (e) => { if (e.button === 0) MOUSE.l = false; if (e.button === 2) MOUSE.r = false; });
+addEventListener('mouseup', (e) => { const atk = SETTINGS.swapMouse ? 2 : 0, blk = SETTINGS.swapMouse ? 0 : 2; if (e.button === atk) MOUSE.l = false; if (e.button === blk) MOUSE.r = false; });
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('mousemove', (e) => {
   if (!pointerLocked) return;
@@ -1018,7 +1054,7 @@ const AU = {
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-    this.master = this.ctx.createGain(); this.master.gain.value = SETTINGS.vol; this.master.connect(this.ctx.destination);
+    this.master = this.ctx.createGain(); this.master.gain.value = SETTINGS.vol * SETTINGS.sfx; this.master.connect(this.ctx.destination);
     const len = this.ctx.sampleRate; this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
     const d = this.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   },
@@ -1820,6 +1856,7 @@ function buildMap(id) {
   const b = WORLD.bound + 1, H = 30;
   col(-b - 2, 0, -b - 2, b + 2, H, -b); col(-b - 2, 0, b, b + 2, H, b + 2); col(-b - 2, 0, -b, -b, H, b); col(b, 0, -b, b + 2, H, b);
   buildGrid();
+  if (window.applyView) applyView();
 }
 // 충돌 상자를 칸으로 나눠 빨리 찾기
 const GRID = { cell: 4, map: new Map() };
@@ -1994,7 +2031,7 @@ function updateActorVisual(a, dt, t) {
   a.model.position.copy(a.pos); a.model.rotation.y = a.yaw;
   animateKnight(a, dt, t);
   if (a._tagHp !== a.hp) a.drawTag();
-  a.tag.visible = a !== G.me && a.alive;
+  a.tag.visible = a !== G.me && a.alive && SETTINGS.tags;
   // 발소리
   if (a.onGround && a.speedNow > 2) { a.stepT += dt * a.speedNow; if (a.stepT > 1.9) { a.stepT = 0; AU.step(a.pos); } }
   // 대쉬 먼지
@@ -2100,7 +2137,7 @@ function onHit(m) {
   const p = V.chest(V3());
   if (m.bl) { sparks(p, 12); AU.clang(p, false); fx.text(p.clone().add(V3(0, 0.6, 0)), '방어', { color: '#cfd8e0', size: 0.4 }); }
   else { blood(p, 10); fx.hit(p, { size: 0.3, color: 0xffe0c0 }); AU.thud(p, A && A.w.c === 'heavy'); }
-  if (A && A === G.me) { hitMarker(m.hp <= 0); fx.text(p.clone().add(V3(rand(-0.3, 0.3), 0.7, 0)), String(m.dmg), { color: m.bl ? '#aab8c8' : '#ffd24a', size: 0.5 }); }
+  if (A && A === G.me) { hitMarker(m.hp <= 0); if (SETTINGS.dmgNum) fx.text(p.clone().add(V3(rand(-0.3, 0.3), 0.7, 0)), String(m.dmg), { color: m.bl ? '#aab8c8' : '#ffd24a', size: 0.5 }); }
   if (V === G.me) { hurtFlash(m.bl ? 0.35 : 0.8); if (A) hurtDir(A); camShake(m.bl ? 0.08 : 0.18); }
 }
 // 패링 성공: 공격한 사람이 기절 + 조금 다침
@@ -2352,7 +2389,7 @@ function show(id) { ['title', 'lobby', 'result', 'pause'].forEach((s) => $(s).cl
 function backToTitle(why) {
   netClose(); G.online = false; clearActors(); G.phase = 'title'; G.joining = false;
   if (document.pointerLockElement) document.exitPointerLock();
-  $('hud').classList.add('hide'); $('wpick').classList.add('hide'); G.overlay = null; show('title');
+  $('hud').classList.add('hide'); $('wpick').classList.add('hide'); $('settings').classList.add('hide'); G.overlay = null; show('title');
   $('tstatus').innerHTML = why ? `<span class="bad">${esc(why)}</span>` : '';
 }
 function clearActors() { for (const a of G.actors.values()) a.remove(); G.actors.clear(); G.me = null; }
@@ -2568,10 +2605,11 @@ function toLobby() {
 window.onKeyDown = (code) => {
   if (!PLAY(G.phase) || G.overlay) return;
   const a = G.me; if (!a) return;
-  if (code === 'KeyF') tryParry(a);
-  else if (code === 'KeyQ') tryHeal(a);
-  else if (code === 'KeyE') { if (G.phase === 'fight') { const d = wishDir(a); if (!tryDash(a, d) && a === G.me && now() < a.dashReady) popup('대쉬 준비 중…', '#cfd8e0'); } }
-  else if (code === 'KeyB') { if (G.phase === 'prep') { if (document.pointerLockElement) document.exitPointerLock(); openPicker(); } else popup('무기는 라운드 시작 전 준비 시간에만 바꿀 수 있어요', '#cfd8e0'); }
+  if (code === KB('run') && SETTINGS.runToggle) { G.runOn = !G.runOn; return; }
+  if (code === KB('parry')) tryParry(a);
+  else if (code === KB('heal')) tryHeal(a);
+  else if (code === KB('dash')) { if (G.phase === 'fight') { const d = wishDir(a); if (!tryDash(a, d) && a === G.me && now() < a.dashReady) popup('대쉬 준비 중…', '#cfd8e0'); } }
+  else if (code === KB('weapon')) { if (G.phase === 'prep') { if (document.pointerLockElement) document.exitPointerLock(); openPicker(); } else popup('무기는 라운드 시작 전 준비 시간에만 바꿀 수 있어요', '#cfd8e0'); }
 };
 window.onAttackPress = () => {
   if (!PLAY(G.phase) || G.overlay) return;
@@ -2582,15 +2620,12 @@ window.wantLock = () => PLAY(G.phase) && !G.overlay;
 window.onUnlock = () => { if (PLAY(G.phase) && !G.overlay) { G.overlay = 'pause'; show('pause'); } };
 $('b-resume').onclick = () => { G.overlay = null; $('pause').classList.add('hide'); lockPointer(); };
 $('b-quit').onclick = () => { if (NET.online) netSend({ t: 'bye', from: G.myId }); backToTitle(); };
-$('sens').value = SETTINGS.sens; $('vol').value = SETTINGS.vol;
-$('sens').oninput = () => { SETTINGS.sens = +$('sens').value; saveSettings(); };
-$('vol').oninput = () => { SETTINGS.vol = +$('vol').value; AU.setVol(SETTINGS.vol); saveSettings(); };
 
 // ---------- 내 캐릭터 조작 ----------
 let camYaw = 0, camPitch = 0.05, camYSm = 0, shake = 0, jumpHeld = false;
 function wishDir(a) {
   const f = V3(Math.sin(a.yaw), 0, Math.cos(a.yaw)), r = V3(-Math.cos(a.yaw), 0, Math.sin(a.yaw)), w = V3();
-  if (KEYS.KeyW) w.add(f); if (KEYS.KeyS) w.sub(f); if (KEYS.KeyD) w.add(r); if (KEYS.KeyA) w.sub(r);
+  if (KEYS[KB('fwd')]) w.add(f); if (KEYS[KB('back')]) w.sub(f); if (KEYS[KB('right')]) w.add(r); if (KEYS[KB('left')]) w.sub(r);
   return w.lengthSq() ? w.normalize() : w;
 }
 function updateMe(dt) {
@@ -2598,16 +2633,18 @@ function updateMe(dt) {
   const t = now(), live = pointerLocked && !G.overlay;
   if (live) {
     const s = 0.0022 * SETTINGS.sens;
-    camYaw -= MOUSE.dx * s; camPitch = clamp(camPitch - MOUSE.dy * s, -1.0, 0.85);
+    camYaw -= MOUSE.dx * s; camPitch = clamp(camPitch - MOUSE.dy * s * (SETTINGS.invertY ? -1 : 1), -1.0, 0.85);
   }
   MOUSE.dx = MOUSE.dy = 0;
   if (a.alive && a.stunUntil < t) a.yaw = camYaw; // 바라보는 방향 = 카메라 방향
   a.pitch = camPitch;
   const canMove = live && G.phase !== 'prep' && a.alive;
   const wish = canMove ? wishDir(a) : V3();
-  const run = canMove && (KEYS.ShiftLeft || KEYS.ShiftRight) && KEYS.KeyW;
-  const jump = canMove && KEYS.Space && !jumpHeld; jumpHeld = !!KEYS.Space;
-  a.blocking = canMove && MOUSE.r && !a.busy(t) && G.phase === 'fight';
+  if (!KEYS[KB('fwd')]) G.runOn = false;
+  const run = canMove && (SETTINGS.runToggle ? G.runOn : KEYS[KB('run')]) && KEYS[KB('fwd')];
+  const jump = canMove && KEYS[KB('jump')] && !jumpHeld; jumpHeld = !!KEYS[KB('jump')];
+  if (a.busy(t) || !a.alive) MOUSE.blockOn = false;
+  a.blocking = canMove && (SETTINGS.blockToggle ? MOUSE.blockOn : MOUSE.r) && !a.busy(t) && G.phase === 'fight';
   driveActor(a, wish, run, jump, dt);
 }
 // ---------- 카메라 ----------
@@ -2627,9 +2664,9 @@ function updateCamera(dt) {
   camYSm = lerp(camYSm, a.pos.y, 1 - Math.exp(-dt * 12)); if (Math.abs(camYSm - a.pos.y) > 3) camYSm = a.pos.y;
   _cf.set(Math.sin(Y) * Math.cos(pitch), Math.sin(pitch), Math.cos(Y) * Math.cos(pitch));
   _cr.set(-Math.cos(Y), 0, Math.sin(Y));
-  _ch.set(a.pos.x, camYSm + 1.62, a.pos.z).addScaledVector(_cr, 0.35);
-  const dist = spec ? 4.2 : 3.2;
-  _cd.copy(_ch).addScaledVector(_cr, 0.5).addScaledVector(_cf, -dist); _cd.y += 0.25;
+  _ch.set(a.pos.x, camYSm + 1.62, a.pos.z).addScaledVector(_cr, 0.35 * SETTINGS.camSide);
+  const dist = spec ? 4.2 : SETTINGS.camDist;
+  _cd.copy(_ch).addScaledVector(_cr, 0.5 * SETTINGS.camSide).addScaledVector(_cf, -dist); _cd.y += 0.25;
   // 벽에 카메라가 묻히지 않게
   const n = 14; let ok = 1;
   for (let i = 1; i <= n; i++) { _cp.lerpVectors(_ch, _cd, i / n); if (pointInBox(_cp, 0.18)) { ok = Math.max(0.12, (i - 1.3) / n); break; } }
@@ -2637,7 +2674,7 @@ function updateCamera(dt) {
   if (shake > 0) { camera.position.x += rand(-shake, shake); camera.position.y += rand(-shake, shake); shake = Math.max(0, shake - dt * 0.8); }
   camera.lookAt(_cp.copy(camera.position).add(_cf));
 }
-function camShake(s) { shake = Math.max(shake, s); }
+function camShake(s) { if (SETTINGS.shake) shake = Math.max(shake, s); }
 
 // ---------- 화면 표시 ----------
 let popT = 0, centerT = 0;
@@ -2663,7 +2700,7 @@ function updateHUD(dt) {
   // 준비 시간
   const prep = G.phase === 'prep';
   $('prep').classList.toggle('hide', !prep);
-  if (prep) { const s = Math.ceil(G.prepEnd - t); $('prep').innerHTML = `준비 <b style="font-size:22px">${s}</b><br><span style="font-size:13px"><b>B</b> 무기 바꾸기</span>`; if (s !== G._lastTick) { G._lastTick = s; if (s <= 3 && s > 0) AU.tick(); } }
+  if (prep) { const s = Math.ceil(G.prepEnd - t); $('prep').innerHTML = `준비 <b style="font-size:22px">${s}</b><br><span style="font-size:13px"><b>${keyName(KB('weapon'))}</b> 무기 바꾸기</span>`; if (s !== G._lastTick) { G._lastTick = s; if (s <= 3 && s > 0) AU.tick(); } }
   if (a) {
     const hp = Math.max(0, a.hp); hpLag = hpLag > hp ? lerp(hpLag, hp, 1 - Math.exp(-dt * 3)) : hp;
     $('hpbar').style.width = hp + '%'; $('hplag').style.width = hpLag + '%'; $('hptxt').textContent = Math.ceil(hp) + ' / 100';
@@ -2679,7 +2716,7 @@ function updateHUD(dt) {
   $('bottom').style.display = a ? '' : 'none';
   // 들어오는 공격 표시 (패링 도우미): 상대의 왼쪽 공격은 내 화면 오른쪽에서 와요
   const inc = $('incoming').firstElementChild; let best = null, bp = 0;
-  if (a && a.alive) for (const A of G.actors.values()) {
+  if (a && a.alive && SETTINGS.incoming) for (const A of G.actors.values()) {
     const sw = A.swing; if (!sw || sw.cancel || !enemies(A, a)) continue;
     const el = t - sw.t0, wu = W(sw.wid).wu; if (el > wu) continue;
     if (!inReach(A, a, sw.wid, sw.dir, 0.6)) continue;
@@ -2699,7 +2736,7 @@ function updateHUD(dt) {
     $('scores').innerHTML = h;
   }
   // 점수판 (Tab)
-  const showB = KEYS.Tab && PLAY(G.phase);
+  const showB = KEYS[KB('board')] && PLAY(G.phase);
   $('board').classList.toggle('hide', !showB);
   if (showB) {
     const rows = [...G.actors.values()].map((x) => `<tr style="opacity:${x.alive ? 1 : 0.5}"><td><span style="color:${hex(x.color)}">●</span> ${esc(x.name)}</td><td>${esc(x.w.name)}</td><td>${Math.ceil(x.hp)}</td><td>${G.mode === 'team' ? TEAM_NAMES[x.team] : (G.scores[x.id] || 0) + '승'}</td></tr>`).join('');
@@ -2757,6 +2794,161 @@ function hostTick() {
   if (now() - G.fightStart > 150) checkRoundEnd(true);
 }
 
+// ================= 설정 =================
+const KEY_NAMES = { Space: 'Space', ShiftLeft: '왼쪽 Shift', ShiftRight: '오른쪽 Shift', ControlLeft: '왼쪽 Ctrl', ControlRight: '오른쪽 Ctrl', AltLeft: '왼쪽 Alt', AltRight: '오른쪽 Alt', Tab: 'Tab', CapsLock: 'CapsLock', Enter: 'Enter', Backspace: 'Backspace', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\' };
+function keyName(code) {
+  if (!code) return '없음';
+  if (KEY_NAMES[code]) return KEY_NAMES[code];
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Numpad')) return '숫자패드 ' + code.slice(6);
+  return code;
+}
+const KEY_ACTIONS = [
+  ['fwd', '앞으로'], ['back', '뒤로'], ['left', '왼쪽'], ['right', '오른쪽'], ['run', '달리기'], ['jump', '점프'],
+  ['parry', '패링'], ['heal', '회복약'], ['dash', '대쉬'], ['weapon', '무기 바꾸기 (준비 시간)'], ['board', '점수판'],
+];
+// 설정 항목: [키, 이름, 종류, 옵션, 설명]
+const S_TABS = {
+  ctrl: [
+    ['sens', '마우스 감도', 'range', { min: 0.1, max: 3, step: 0.05, fmt: (v) => v.toFixed(2) }],
+    ['invertY', '위아래 반전', 'toggle', null, '마우스를 올리면 아래를 봐요'],
+    ['swapMouse', '마우스 버튼 바꾸기', 'toggle', null, '켜면 우클릭 공격 · 좌클릭 방어'],
+    ['blockToggle', '방어 방식', 'seg', [[false, '누르고 있기'], [true, '눌러서 켜고 끄기']]],
+    ['runToggle', '달리기 방식', 'seg', [[false, '누르고 있기'], [true, '눌러서 켜고 끄기']]],
+  ],
+  view: [
+    ['fullscreen', '전체화면', 'fs', null, 'F11 키로도 돼요'],
+    ['quality', '그래픽 품질', 'seg', [[0, '낮음'], [1, '중간'], [2, '높음']], '낮음: 그림자 끄기 · 해상도 낮춤 (느린 컴퓨터용)'],
+    ['fov', '시야각 (FOV)', 'range', { min: 55, max: 105, step: 1, fmt: (v) => v + '°' }],
+    ['viewDist', '보이는 거리', 'range', { min: 0.6, max: 2, step: 0.1, fmt: (v) => Math.round(v * 100) + '%' }, '안개가 시작되는 거리'],
+    ['bright', '밝기', 'range', { min: 0.6, max: 1.5, step: 0.05, fmt: (v) => Math.round(v * 100) + '%' }],
+    ['camDist', '카메라 거리', 'range', { min: 2, max: 5.5, step: 0.1, fmt: (v) => v.toFixed(1) + 'm' }],
+    ['camSide', '카메라 위치', 'seg', [[-1, '왼쪽 어깨'], [0, '가운데'], [1, '오른쪽 어깨']]],
+    ['shake', '화면 흔들림', 'toggle', null, '맞거나 패링할 때 화면이 흔들려요'],
+  ],
+  hud: [
+    ['incoming', '공격 방향 표시', 'toggle', null, '상대 공격이 오는 쪽을 조준점 둘레에 빨갛게 (패링 도우미)'],
+    ['dmgNum', '대미지 숫자', 'toggle'],
+    ['tags', '이름표·체력바', 'toggle', null, '다른 사람 머리 위'],
+    ['keyHelp', '조작키 안내', 'toggle', null, '화면 오른쪽 아래'],
+    ['showFps', 'FPS 표시', 'toggle'],
+    ['cross', '조준점 색', 'seg', [['#ffffff', '흰색'], ['#5aff6a', '초록'], ['#ffe14a', '노랑'], ['#ff4a4a', '빨강'], ['#4ae0ff', '하늘']]],
+    ['crossSize', '조준점 크기', 'range', { min: 0.6, max: 1.8, step: 0.1, fmt: (v) => Math.round(v * 100) + '%' }],
+  ],
+  sound: [
+    ['vol', '전체 소리', 'range', { min: 0, max: 1, step: 0.05, fmt: (v) => Math.round(v * 100) + '%' }],
+    ['sfx', '효과음 크기', 'range', { min: 0, max: 1.5, step: 0.05, fmt: (v) => Math.round(v * 100) + '%' }],
+  ],
+};
+let sTab = 'ctrl', capturing = null, settingsFrom = null;
+function openSettings() {
+  settingsFrom = G.overlay; G.overlay = 'settings';
+  if (document.pointerLockElement) document.exitPointerLock();
+  $('settings').classList.remove('hide'); renderSettings();
+}
+function closeSettings() {
+  capturing = null; window.keyCapture = null;
+  $('settings').classList.add('hide');
+  G.overlay = settingsFrom; settingsFrom = null;
+  if (G.overlay === 'pause') $('pause').classList.remove('hide');
+}
+document.querySelectorAll('#settings .stab').forEach((b) => { b.onclick = () => { sTab = b.dataset.t; capturing = null; window.keyCapture = null; renderSettings(); }; });
+$('b-sdone').onclick = closeSettings;
+$('b-sreset').onclick = () => {
+  if (sTab === 'keys') SETTINGS.keys = Object.assign({}, DEFAULT_KEYS);
+  else for (const [k] of S_TABS[sTab]) if (k in DEFAULT_SETTINGS) SETTINGS[k] = DEFAULT_SETTINGS[k];
+  saveSettings(); applySettings(); renderSettings();
+};
+['b-tsettings', 'b-lsettings', 'b-psettings'].forEach((id) => { $(id).onclick = openSettings; });
+
+function renderSettings() {
+  document.querySelectorAll('#settings .stab').forEach((b) => b.classList.toggle('on', b.dataset.t === sTab));
+  const body = $('sbody');
+  if (sTab === 'keys') {
+    body.innerHTML = KEY_ACTIONS.map(([k, n]) => `<div class="srow"><div class="lb">${n}</div><div><button class="kbtn ${capturing === k ? 'wait' : ''}" data-k="${k}">${capturing === k ? '키를 누르세요… (Esc 취소)' : esc(keyName(SETTINGS.keys[k]))}</button></div><div></div></div>`).join('') +
+      `<div class="srow"><div class="lb">공격 · 방어</div><div style="color:#c9b38b;font-size:13px">${SETTINGS.swapMouse ? '우클릭 공격 · 좌클릭 방어' : '좌클릭 공격 · 우클릭 방어'} <small style="color:#9c8a6c">(조작 탭에서 바꿔요)</small></div><div></div></div>`;
+    body.querySelectorAll('.kbtn').forEach((b) => { b.onclick = () => { capturing = b.dataset.k; window.keyCapture = onCapture; renderSettings(); }; });
+    return;
+  }
+  body.innerHTML = S_TABS[sTab].map(([k, name, type, opt, help]) => {
+    const v = SETTINGS[k]; let ctl = '', val = '';
+    if (type === 'range') { ctl = `<input type="range" data-k="${k}" min="${opt.min}" max="${opt.max}" step="${opt.step}" value="${v}">`; val = opt.fmt(+v); }
+    else if (type === 'toggle') ctl = `<div class="seg"><button data-k="${k}" data-v="1" class="${v ? 'on' : ''}">켜기</button><button data-k="${k}" data-v="0" class="${!v ? 'on' : ''}">끄기</button></div>`;
+    else if (type === 'seg') ctl = `<div class="seg">${opt.map(([ov, on], i) => `<button data-k="${k}" data-i="${i}" class="${v === ov ? 'on' : ''}">${on}</button>`).join('')}</div>`;
+    else if (type === 'fs') ctl = `<div class="seg"><button id="b-fs" class="${document.fullscreenElement ? 'on' : ''}">${document.fullscreenElement ? '전체화면 끄기' : '전체화면으로'}</button></div>`;
+    return `<div class="srow"><div class="lb">${name}${help ? `<small>${help}</small>` : ''}</div><div>${ctl}</div><div class="val" id="sv-${k}">${val}</div></div>`;
+  }).join('');
+  body.querySelectorAll('input[type=range]').forEach((inp) => {
+    inp.oninput = () => { const k = inp.dataset.k, row = S_TABS[sTab].find((r) => r[0] === k); SETTINGS[k] = +inp.value; $('sv-' + k).textContent = row[3].fmt(+inp.value); saveSettings(); applySettings(); };
+  });
+  body.querySelectorAll('.seg button[data-k]').forEach((b) => {
+    b.onclick = () => {
+      const k = b.dataset.k, row = S_TABS[sTab].find((r) => r[0] === k);
+      SETTINGS[k] = row[2] === 'toggle' ? b.dataset.v === '1' : row[3][+b.dataset.i][0];
+      saveSettings(); applySettings(); renderSettings();
+    };
+  });
+  const fs = $('b-fs'); if (fs) fs.onclick = toggleFullscreen;
+}
+function onCapture(code) {
+  const act = capturing; capturing = null; window.keyCapture = null;
+  if (act && code !== 'Escape') {
+    const old = SETTINGS.keys[act];
+    for (const k in SETTINGS.keys) if (k !== act && SETTINGS.keys[k] === code) SETTINGS.keys[k] = old; // 겹치면 서로 바꿔요
+    SETTINGS.keys[act] = code; saveSettings(); applySettings();
+  }
+  renderSettings();
+}
+function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => popup('이 브라우저에서는 전체화면이 막혀 있어요', '#ff8a70')); }
+  } catch (e) {}
+}
+document.addEventListener('fullscreenchange', () => { if (G.overlay === 'settings' && sTab === 'view') renderSettings(); });
+
+// ---------- 적용 ----------
+let curQuality = -1;
+function applyQuality() {
+  const q = SETTINGS.quality; if (q === curQuality) return; curQuality = q;
+  const dpr = window.devicePixelRatio || 1;
+  renderer.setPixelRatio(q === 0 ? Math.min(0.75, dpr) : q === 1 ? Math.min(1, dpr) : Math.min(1.75, dpr));
+  renderer.setSize(innerWidth, innerHeight);
+  sun.castShadow = q > 0;
+  const size = q === 1 ? 1024 : 2048;
+  if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  try { if (FX) FX.quality = q === 0 ? 0.5 : 0.8; } catch (e) {}
+}
+function applyView() {
+  if (!scene.fog) return;
+  if (scene.fog.baseNear == null || scene.fog._map !== WORLD.id) { scene.fog.baseNear = scene.fog.near; scene.fog.baseFar = scene.fog.far; scene.fog._map = WORLD.id; }
+  scene.fog.near = scene.fog.baseNear * SETTINGS.viewDist; scene.fog.far = scene.fog.baseFar * SETTINGS.viewDist;
+  camera.far = Math.max(200, scene.fog.far + 60); camera.updateProjectionMatrix();
+}
+function applySettings() {
+  camera.fov = SETTINGS.fov; camera.updateProjectionMatrix();
+  applyQuality(); applyView();
+  renderer.domElement.style.filter = SETTINGS.bright !== 1 ? `brightness(${SETTINGS.bright})` : '';
+  AU.setVol(SETTINGS.vol * SETTINGS.sfx);
+  const c = $('cross'); c.style.setProperty('--cc', SETTINGS.cross); c.style.setProperty('--cs', SETTINGS.crossSize);
+  $('keys').classList.toggle('hide', !SETTINGS.keyHelp);
+  $('fps').classList.toggle('hide', !SETTINGS.showFps);
+  const K = (a) => `<b>${esc(keyName(KB(a)))}</b>`, ml = SETTINGS.swapMouse ? '우클릭' : '좌클릭', mr = SETTINGS.swapMouse ? '좌클릭' : '우클릭';
+  $('keys').innerHTML = `공격 <b>${ml}</b> · 방향 <b>마우스 움직임</b><br>방어 <b>${mr}</b>(${SETTINGS.blockToggle ? '켜고 끄기' : '누르기'}) · 패링 ${K('parry')}<br>` +
+    `회복약 ${K('heal')} · 대쉬 ${K('dash')}(4초) · 달리기 ${K('run')} · 점프 ${K('jump')}<br>무기 바꾸기 ${K('weapon')}(준비 시간) · 점수 ${K('board')} · 메뉴 <b>Esc</b>`;
+  $('dash').innerHTML = `<span class="cd" id="dashcd"></span>💨 대쉬 ${K('dash')}`;
+  $('potion').innerHTML = `<span class="ico"></span>회복약 ${K('heal')}`;
+}
+// FPS
+let fpsN = 0, fpsT0 = 0;
+function fpsTick(t) {
+  if (!SETTINGS.showFps) return;
+  fpsN++; if (t - fpsT0 >= 0.5) { $('fps').textContent = Math.round(fpsN / (t - fpsT0)) + ' FPS'; fpsN = 0; fpsT0 = t; }
+}
+applySettings();
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && G.overlay === 'settings' && !capturing) closeSettings(); });
+
 // ================= 시작 · 매 프레임 =================
 buildMap('castle');
 let lastT = now(), menuA = 0;
@@ -2785,6 +2977,7 @@ function frame() {
   placeSun(_focus);
   if (FX) { try { FX.update(dt, camera); } catch (e) {} }
   renderer.render(scene, camera);
+  fpsTick(t);
 }
 setInterval(() => { if (document.hidden) netTick(); }, 300);
 requestAnimationFrame(frame);

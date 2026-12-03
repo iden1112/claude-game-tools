@@ -15,7 +15,7 @@ function show(id) { ['title', 'lobby', 'result', 'pause'].forEach((s) => $(s).cl
 function backToTitle(why) {
   netClose(); G.online = false; clearActors(); G.phase = 'title'; G.joining = false;
   if (document.pointerLockElement) document.exitPointerLock();
-  $('hud').classList.add('hide'); $('wpick').classList.add('hide'); G.overlay = null; show('title');
+  $('hud').classList.add('hide'); $('wpick').classList.add('hide'); $('settings').classList.add('hide'); G.overlay = null; show('title');
   $('tstatus').innerHTML = why ? `<span class="bad">${esc(why)}</span>` : '';
 }
 function clearActors() { for (const a of G.actors.values()) a.remove(); G.actors.clear(); G.me = null; }
@@ -231,10 +231,11 @@ function toLobby() {
 window.onKeyDown = (code) => {
   if (!PLAY(G.phase) || G.overlay) return;
   const a = G.me; if (!a) return;
-  if (code === 'KeyF') tryParry(a);
-  else if (code === 'KeyQ') tryHeal(a);
-  else if (code === 'KeyE') { if (G.phase === 'fight') { const d = wishDir(a); if (!tryDash(a, d) && a === G.me && now() < a.dashReady) popup('대쉬 준비 중…', '#cfd8e0'); } }
-  else if (code === 'KeyB') { if (G.phase === 'prep') { if (document.pointerLockElement) document.exitPointerLock(); openPicker(); } else popup('무기는 라운드 시작 전 준비 시간에만 바꿀 수 있어요', '#cfd8e0'); }
+  if (code === KB('run') && SETTINGS.runToggle) { G.runOn = !G.runOn; return; }
+  if (code === KB('parry')) tryParry(a);
+  else if (code === KB('heal')) tryHeal(a);
+  else if (code === KB('dash')) { if (G.phase === 'fight') { const d = wishDir(a); if (!tryDash(a, d) && a === G.me && now() < a.dashReady) popup('대쉬 준비 중…', '#cfd8e0'); } }
+  else if (code === KB('weapon')) { if (G.phase === 'prep') { if (document.pointerLockElement) document.exitPointerLock(); openPicker(); } else popup('무기는 라운드 시작 전 준비 시간에만 바꿀 수 있어요', '#cfd8e0'); }
 };
 window.onAttackPress = () => {
   if (!PLAY(G.phase) || G.overlay) return;
@@ -245,15 +246,12 @@ window.wantLock = () => PLAY(G.phase) && !G.overlay;
 window.onUnlock = () => { if (PLAY(G.phase) && !G.overlay) { G.overlay = 'pause'; show('pause'); } };
 $('b-resume').onclick = () => { G.overlay = null; $('pause').classList.add('hide'); lockPointer(); };
 $('b-quit').onclick = () => { if (NET.online) netSend({ t: 'bye', from: G.myId }); backToTitle(); };
-$('sens').value = SETTINGS.sens; $('vol').value = SETTINGS.vol;
-$('sens').oninput = () => { SETTINGS.sens = +$('sens').value; saveSettings(); };
-$('vol').oninput = () => { SETTINGS.vol = +$('vol').value; AU.setVol(SETTINGS.vol); saveSettings(); };
 
 // ---------- 내 캐릭터 조작 ----------
 let camYaw = 0, camPitch = 0.05, camYSm = 0, shake = 0, jumpHeld = false;
 function wishDir(a) {
   const f = V3(Math.sin(a.yaw), 0, Math.cos(a.yaw)), r = V3(-Math.cos(a.yaw), 0, Math.sin(a.yaw)), w = V3();
-  if (KEYS.KeyW) w.add(f); if (KEYS.KeyS) w.sub(f); if (KEYS.KeyD) w.add(r); if (KEYS.KeyA) w.sub(r);
+  if (KEYS[KB('fwd')]) w.add(f); if (KEYS[KB('back')]) w.sub(f); if (KEYS[KB('right')]) w.add(r); if (KEYS[KB('left')]) w.sub(r);
   return w.lengthSq() ? w.normalize() : w;
 }
 function updateMe(dt) {
@@ -261,16 +259,18 @@ function updateMe(dt) {
   const t = now(), live = pointerLocked && !G.overlay;
   if (live) {
     const s = 0.0022 * SETTINGS.sens;
-    camYaw -= MOUSE.dx * s; camPitch = clamp(camPitch - MOUSE.dy * s, -1.0, 0.85);
+    camYaw -= MOUSE.dx * s; camPitch = clamp(camPitch - MOUSE.dy * s * (SETTINGS.invertY ? -1 : 1), -1.0, 0.85);
   }
   MOUSE.dx = MOUSE.dy = 0;
   if (a.alive && a.stunUntil < t) a.yaw = camYaw; // 바라보는 방향 = 카메라 방향
   a.pitch = camPitch;
   const canMove = live && G.phase !== 'prep' && a.alive;
   const wish = canMove ? wishDir(a) : V3();
-  const run = canMove && (KEYS.ShiftLeft || KEYS.ShiftRight) && KEYS.KeyW;
-  const jump = canMove && KEYS.Space && !jumpHeld; jumpHeld = !!KEYS.Space;
-  a.blocking = canMove && MOUSE.r && !a.busy(t) && G.phase === 'fight';
+  if (!KEYS[KB('fwd')]) G.runOn = false;
+  const run = canMove && (SETTINGS.runToggle ? G.runOn : KEYS[KB('run')]) && KEYS[KB('fwd')];
+  const jump = canMove && KEYS[KB('jump')] && !jumpHeld; jumpHeld = !!KEYS[KB('jump')];
+  if (a.busy(t) || !a.alive) MOUSE.blockOn = false;
+  a.blocking = canMove && (SETTINGS.blockToggle ? MOUSE.blockOn : MOUSE.r) && !a.busy(t) && G.phase === 'fight';
   driveActor(a, wish, run, jump, dt);
 }
 // ---------- 카메라 ----------
@@ -290,9 +290,9 @@ function updateCamera(dt) {
   camYSm = lerp(camYSm, a.pos.y, 1 - Math.exp(-dt * 12)); if (Math.abs(camYSm - a.pos.y) > 3) camYSm = a.pos.y;
   _cf.set(Math.sin(Y) * Math.cos(pitch), Math.sin(pitch), Math.cos(Y) * Math.cos(pitch));
   _cr.set(-Math.cos(Y), 0, Math.sin(Y));
-  _ch.set(a.pos.x, camYSm + 1.62, a.pos.z).addScaledVector(_cr, 0.35);
-  const dist = spec ? 4.2 : 3.2;
-  _cd.copy(_ch).addScaledVector(_cr, 0.5).addScaledVector(_cf, -dist); _cd.y += 0.25;
+  _ch.set(a.pos.x, camYSm + 1.62, a.pos.z).addScaledVector(_cr, 0.35 * SETTINGS.camSide);
+  const dist = spec ? 4.2 : SETTINGS.camDist;
+  _cd.copy(_ch).addScaledVector(_cr, 0.5 * SETTINGS.camSide).addScaledVector(_cf, -dist); _cd.y += 0.25;
   // 벽에 카메라가 묻히지 않게
   const n = 14; let ok = 1;
   for (let i = 1; i <= n; i++) { _cp.lerpVectors(_ch, _cd, i / n); if (pointInBox(_cp, 0.18)) { ok = Math.max(0.12, (i - 1.3) / n); break; } }
@@ -300,7 +300,7 @@ function updateCamera(dt) {
   if (shake > 0) { camera.position.x += rand(-shake, shake); camera.position.y += rand(-shake, shake); shake = Math.max(0, shake - dt * 0.8); }
   camera.lookAt(_cp.copy(camera.position).add(_cf));
 }
-function camShake(s) { shake = Math.max(shake, s); }
+function camShake(s) { if (SETTINGS.shake) shake = Math.max(shake, s); }
 
 // ---------- 화면 표시 ----------
 let popT = 0, centerT = 0;
@@ -326,7 +326,7 @@ function updateHUD(dt) {
   // 준비 시간
   const prep = G.phase === 'prep';
   $('prep').classList.toggle('hide', !prep);
-  if (prep) { const s = Math.ceil(G.prepEnd - t); $('prep').innerHTML = `준비 <b style="font-size:22px">${s}</b><br><span style="font-size:13px"><b>B</b> 무기 바꾸기</span>`; if (s !== G._lastTick) { G._lastTick = s; if (s <= 3 && s > 0) AU.tick(); } }
+  if (prep) { const s = Math.ceil(G.prepEnd - t); $('prep').innerHTML = `준비 <b style="font-size:22px">${s}</b><br><span style="font-size:13px"><b>${keyName(KB('weapon'))}</b> 무기 바꾸기</span>`; if (s !== G._lastTick) { G._lastTick = s; if (s <= 3 && s > 0) AU.tick(); } }
   if (a) {
     const hp = Math.max(0, a.hp); hpLag = hpLag > hp ? lerp(hpLag, hp, 1 - Math.exp(-dt * 3)) : hp;
     $('hpbar').style.width = hp + '%'; $('hplag').style.width = hpLag + '%'; $('hptxt').textContent = Math.ceil(hp) + ' / 100';
@@ -342,7 +342,7 @@ function updateHUD(dt) {
   $('bottom').style.display = a ? '' : 'none';
   // 들어오는 공격 표시 (패링 도우미): 상대의 왼쪽 공격은 내 화면 오른쪽에서 와요
   const inc = $('incoming').firstElementChild; let best = null, bp = 0;
-  if (a && a.alive) for (const A of G.actors.values()) {
+  if (a && a.alive && SETTINGS.incoming) for (const A of G.actors.values()) {
     const sw = A.swing; if (!sw || sw.cancel || !enemies(A, a)) continue;
     const el = t - sw.t0, wu = W(sw.wid).wu; if (el > wu) continue;
     if (!inReach(A, a, sw.wid, sw.dir, 0.6)) continue;
@@ -362,7 +362,7 @@ function updateHUD(dt) {
     $('scores').innerHTML = h;
   }
   // 점수판 (Tab)
-  const showB = KEYS.Tab && PLAY(G.phase);
+  const showB = KEYS[KB('board')] && PLAY(G.phase);
   $('board').classList.toggle('hide', !showB);
   if (showB) {
     const rows = [...G.actors.values()].map((x) => `<tr style="opacity:${x.alive ? 1 : 0.5}"><td><span style="color:${hex(x.color)}">●</span> ${esc(x.name)}</td><td>${esc(x.w.name)}</td><td>${Math.ceil(x.hp)}</td><td>${G.mode === 'team' ? TEAM_NAMES[x.team] : (G.scores[x.id] || 0) + '승'}</td></tr>`).join('');

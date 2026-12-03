@@ -96,7 +96,7 @@ function onHit(m) {
   const p = V.chest(V3());
   if (m.bl) { sparks(p, 12); AU.clang(p, false); fx.text(p.clone().add(V3(0, 0.6, 0)), '방어', { color: '#cfd8e0', size: 0.4 }); }
   else { blood(p, 10); fx.hit(p, { size: 0.3, color: 0xffe0c0 }); AU.thud(p, A && A.w.c === 'heavy'); }
-  if (A && A === G.me) { hitMarker(m.hp <= 0); fx.text(p.clone().add(V3(rand(-0.3, 0.3), 0.7, 0)), String(m.dmg), { color: m.bl ? '#aab8c8' : '#ffd24a', size: 0.5 }); }
+  if (A && A === G.me) { hitMarker(m.hp <= 0); if (SETTINGS.dmgNum) fx.text(p.clone().add(V3(rand(-0.3, 0.3), 0.7, 0)), String(m.dmg), { color: m.bl ? '#aab8c8' : '#ffd24a', size: 0.5 }); }
   if (V === G.me) { hurtFlash(m.bl ? 0.35 : 0.8); if (A) hurtDir(A); camShake(m.bl ? 0.08 : 0.18); }
 }
 // 패링 성공: 공격한 사람이 기절 + 조금 다침
