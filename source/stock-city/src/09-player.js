@@ -59,15 +59,15 @@ const PLAYER = (() => {
   // 탈것
   P.setVehicle = (id) => {
     if (P.vmesh) { P.obj.remove(P.vmesh); P.vmesh = null; }
-    P.vehicle = id ? HOMES.vget(id) : null; P.ch.position.set(0, 0, 0); P.ch.rotation.set(0, 0, 0);
-    hands.visible = P.fp && !id;
-    P.ch.visible = !P.fp;
-    if (!id) return;
+    P.vehicle = id ? Object.assign({}, HOMES.vget(id), { tune: (S.tune = S.tune || {})[id] = S.tune[id] || {} }) : null; P.ch.position.set(0, 0, 0); P.ch.rotation.set(0, 0, 0);
+    P.camPos = null;
+    P.ch.visible = !!id && P.carCam;
+    if (!id) { P.ch.visible = false; return; }
     let m;
     if (id === 'bike') { m = new THREE.Group(); for (const z of [-0.55, 0.55]) { const w = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.04, 6, 16), CITY.phong(0x222222)); w.position.set(0, 0.36, z); w.rotation.y = Math.PI / 2; m.add(w); } CITY.box(0.05, 0.05, 1.1, CITY.phong(0x2b8a3e), 0, 0.65, 0, m); CITY.box(0.05, 0.5, 0.05, CITY.phong(0x2b8a3e), 0, 0.55, -0.2, m); CITY.box(0.6, 0.05, 0.05, CITY.phong(0x333333), 0, 1.0, 0.5, m); CITY.box(0.2, 0.06, 0.3, CITY.phong(0x222222), 0, 0.85, -0.2, m); P.ch.position.set(0, 0.0, -0.15); }
     else if (id === 'kick') { m = new THREE.Group(); CITY.box(0.2, 0.08, 1.0, CITY.phong(0x222222), 0, 0.15, 0, m); CITY.box(0.05, 1.0, 0.05, CITY.phong(0x888888), 0, 0.65, 0.45, m); CITY.box(0.55, 0.05, 0.05, CITY.phong(0x333333), 0, 1.15, 0.45, m); for (const z of [-0.45, 0.45]) { const w = CITY.cyl(0.1, 0.1, 0.08, 10, CITY.phong(0x111111), 0, 0.1, z, m); w.rotation.z = Math.PI / 2; } P.ch.position.set(0, 0.2, -0.1); }
     else {
-      const def = HOMES.vget(id); m = NPCS.buildCar(def.color, def.type || id, true);
+      const def = HOMES.vget(id); m = NPCS.buildCar(P.vehicle.tune.color != null ? P.vehicle.tune.color : def.color, def.type || id, true);
       P.ch.visible = false;
       const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.025, 6, 16), CITY.phong(0x222222)); wheel.position.set(-0.4, 0.98, 0.85); wheel.rotation.x = -0.5; m.add(wheel); m.userData.wheel = wheel;
       CITY.box(1.6, 0.25, 0.3, CITY.phong(0x2a2a2a), 0, 0.98, 0.7, m);
@@ -82,10 +82,13 @@ const PLAYER = (() => {
     m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.visible = true;
     if (m.userData.glass && !(c && c.dmgParts && c.dmgParts.glass)) m.userData.glass.material = new THREE.MeshPhongMaterial({ color: 0x9fc4e0, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false });
     const flat = m.userData.wheels.filter((w) => w.userData.flat).length;
-    P.vehicle = { id: type, name: T.name, speed: T.speed * (1 - flat * 0.18), emoji: '🚗', world: true }; P.vmesh = m; P.obj.add(m); P.ownCar = c; hands.visible = false; P.ch.visible = false; P.speed = 0;
+    P.vehicle = { id: type, name: T.name, speed: T.speed * (1 - flat * 0.18), emoji: '🚗', world: true, tune: m.userData.tune || (m.userData.tune = {}) }; P.vmesh = m; P.obj.add(m); P.ownCar = c; P.ch.visible = false; P.speed = 0; P.camPos = null;
     if (!m.userData.wheel) { const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.025, 6, 16), CITY.phong(0x222222)); wheel.position.set(-0.4, 0.98, 0.85); wheel.rotation.x = -0.5; m.add(wheel); m.userData.wheel = wheel; }
     COMBAT.select('fist');
   };
+  P.carCam = true;
+  P.carCam3 = () => !!(P.vehicle && P.vmesh && P.carCam);
+  P.toggleCarCam = () => { if (!P.vehicle) return UI.toast('👀', '시점 전환은 차·탈것을 탔을 때만 돼요'); P.carCam = !P.carCam; P.camPos = null; P.ch.visible = P.carCam && P.vehicle.speed < 20; UI.toast('🎥', P.carCam ? '3인칭 (V: 1인칭)' : '1인칭 (V: 3인칭)'); };
   P.jump = () => { if (P.vehicle || P.jy > 0.01 || G.modalOpen || G.phoneOpen) return; P.vy = 5.4; WORLD.sfx('jump'); };
   P.toggleVehicle = () => {
     if (G.area !== 'city') return UI.toast('🚫', '실내에서는 못 타요');
@@ -114,6 +117,7 @@ const PLAYER = (() => {
       if (e.code === 'KeyE' && !e.repeat) { holdE = true; P.pressE(); }
       if (e.code === 'KeyF' && !e.repeat) P.toggleVehicle();
       if (e.code === 'KeyG' && !e.repeat) P.danceNow();
+      if (e.code === 'KeyV' && !e.repeat) P.toggleCarCam();
       if (e.code === 'Space' && !e.repeat) { e.preventDefault(); P.jump(); }
       if (e.code === 'KeyR' && !e.repeat) COMBAT.reload();
       if (e.code === 'KeyQ' && !e.repeat) COMBAT.cycle(1);
@@ -132,7 +136,7 @@ const PLAYER = (() => {
     addEventListener('mousedown', (e) => { if (e.button === 0 && P.locked() && !G.modalOpen && !G.phoneOpen) COMBAT.trigger = true; });
     addEventListener('mouseup', (e) => { if (e.button === 0) COMBAT.trigger = false; });
     const tA = $('tA'); tA.addEventListener('pointerdown', (e) => { e.preventDefault(); COMBAT.trigger = true; }); tA.addEventListener('pointerup', () => (COMBAT.trigger = false)); tA.addEventListener('pointerleave', () => (COMBAT.trigger = false));
-    $('tJ').addEventListener('click', () => P.jump()); $('tW').addEventListener('click', () => COMBAT.cycle(1));
+    $('tJ').addEventListener('click', () => P.jump()); $('tV').addEventListener('click', () => P.toggleCarCam()); $('tW').addEventListener('click', () => COMBAT.cycle(1));
     const st = $('stick'), knob = st.querySelector('i');
     let sid = null;
     st.addEventListener('pointerdown', (e) => { sid = e.pointerId; st.setPointerCapture(sid); stick.on = true; upd(e); });
@@ -202,9 +206,13 @@ const PLAYER = (() => {
     const run = keys.ShiftLeft || keys.ShiftRight || runTouch;
     if (P.vehicle && P.vehicle.speed >= 20) {
       const fwd = -iz, steer = ix;
-      const maxS = P.vehicle.speed * (run ? 1.25 : 1);
-      P.speed = lerp(P.speed, fwd * maxS, Math.min(1, dt * (fwd ? 1.4 : 2.2)));
-      if (Math.abs(P.speed) > 0.5) P.yaw -= steer * dt * 1.9 * Math.sign(P.speed) * Math.min(1, Math.abs(P.speed) / 8);
+      const tu = P.vehicle.tune || {};
+      const maxS = P.vehicle.speed * (1 + 0.12 * (tu.eng || 0)) * (run ? (tu.nitro ? 1.6 : 1.25) : 1);
+      if (run && tu.nitro && fwd > 0 && Math.random() < dt * 30 && P.vmesh) G.fx.emit(P.vmesh.localToWorld(V3(0.4, 0.4, -P.vmesh.userData.len / 2 - 0.2)), { vel: { x: 0, y: 0.5, z: 0 }, life: 0.25, size: 0.2, size2: 0.05, color: 0x5ab0ff, shape: 'puff', glow: true });
+      P.speed = lerp(P.speed, fwd * maxS, Math.min(1, dt * (fwd ? 1.4 * (1 + 0.3 * (tu.acc || 0)) : 2.2 * (1 + 0.3 * (tu.acc || 0)))));
+      if (Math.abs(P.speed) > 0.5) P.yaw -= steer * dt * 1.9 * (1 + 0.22 * (tu.hand || 0)) * Math.sign(P.speed) * Math.min(1, Math.abs(P.speed) / 8);
+      P.steer = lerp(P.steer || 0, steer, Math.min(1, dt * 8));
+      if (P.vmesh) for (const w of P.vmesh.userData.wheels || []) { if (!w.userData.flat) w.rotation.x += P.speed * dt / 0.37; }
       move(Math.sin(P.yaw) * P.speed * dt, Math.cos(P.yaw) * P.speed * dt, 1.0);
       if (P.vmesh && P.vmesh.userData.wheel) P.vmesh.userData.wheel.rotation.z = -steer * 0.8;
       if (!P.fp) P.camYaw = lerp(P.camYaw, P.yaw + Math.PI, Math.min(1, dt * 2.2));
@@ -238,7 +246,12 @@ const PLAYER = (() => {
     else if (!P.vehicle) CHAR.animate(P.ch, dt, P.speed < 0.3 ? 0 : P.speed < 6 ? 1 : 2, { carry: !!G.carry, work: P.working(), dance: P.dance > 0 });
     // 손 흔들림
     P.bob += dt * P.speed * 1.9;
-    if (hands && hands.visible) {
+    const inCar = P.vehicle && P.vehicle.speed >= 20;
+    hands.visible = P.fp && !P.carCam3() && (!P.vehicle || inCar) && !COMBAT.gunOut();
+    if (inCar && hands.visible) {
+      const st = (P.steer || 0) * 0.9;
+      hands.children.forEach((h, i) => { const s = h.userData.s, a = st + (s > 0 ? 0 : Math.PI); h.position.set(Math.cos(a) * 0.2, -0.38 + Math.sin(-a) * 0.2 * (s > 0 ? -1 : 1) * 0 + Math.sin(st * s) * 0.05, -0.62); h.rotation.set(-0.6, 0, -st); });
+    } else if (hands && hands.visible) {
       const work = P.working();
       hands.children.forEach((h, i) => {
         const b = h.userData.base, s = h.userData.s;
@@ -255,6 +268,17 @@ const PLAYER = (() => {
   P.updateCamera = (dt) => {
     const cam = G.camera, p = P.obj.position;
     const room = INT.R[G.area];
+    if (P.carCam3()) {
+      const L = P.vmesh.userData.len || 4, fw = V3(Math.sin(P.yaw), 0, Math.cos(P.yaw));
+      const want = p.clone().addScaledVector(fw, -(L / 2 + 5.5)).add(V3(0, 2.6 + L * 0.12, 0));
+      P.camPos = P.camPos || want.clone(); P.camPos.lerp(want, Math.min(1, dt * 5));
+      cam.position.copy(P.camPos); cam.lookAt(p.x + fw.x * 4, p.y + 1.2, p.z + fw.z * 4);
+      const fov = OPT.fov + Math.min(12, Math.abs(P.speed) * 0.25); if (Math.abs(cam.fov - fov) > 0.1) { cam.fov = lerp(cam.fov, fov, Math.min(1, dt * 4)); cam.updateProjectionMatrix(); }
+      P.camYaw = P.yaw + Math.PI;
+      if (P.vmesh.userData.glass) P.vmesh.userData.glass.visible = true;
+      return;
+    }
+    if (P.vmesh && P.vmesh.userData.glass) P.vmesh.userData.glass.visible = false;
     if (P.fp) {
       let eye = (P.vehicle ? (P.vehicle.speed >= 20 ? 1.25 : 1.85) : 1.62) + (P.jy || 0);
       const bob = P.vehicle || !OPT.bob ? 0 : Math.sin(P.bob * 2) * 0.035 * Math.min(1, P.speed / 4);

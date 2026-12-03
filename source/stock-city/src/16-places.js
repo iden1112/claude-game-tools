@@ -112,7 +112,7 @@ const PLACES = (() => {
   };
   PL.roomVisible = (id) => { if (clerk) clerk.visible = id === 'shop'; if (resident) resident.visible = id === 'resident' && resident.userData.home; };
   PL.animate = (dt) => {
-    if (G.area === 'shop' && clerk) { CHAR.animate(clerk, dt, 0, { talk: TALK.speaking === clerkWho }); if (ROB.cur && ROB.cur.clerk === clerk) { const c = clerk.userData.c; c.arms[0].rotation.z = -2.8; c.arms[1].rotation.z = 2.8; } if (decor.karaoke.visible) decor.karaoke.userData.disco.rotation.y += dt * 2; }
+    if (G.area === 'shop' && clerk) { const robbed = ROB.cur && ROB.cur.clerk === clerk; CHAR.animate(clerk, dt, 0, { talk: TALK.speaking === clerkWho, bag: robbed, bagSize: robbed ? ROB.cur.bagSize : 1, idle: !robbed && !TALK.speaking && Math.sin(G.t * 0.3) > 0.6 ? 'phone' : null }); if (decor.karaoke.visible) decor.karaoke.userData.disco.rotation.y += dt * 2; }
     if (G.area === 'resident' && resident && resident.visible) { const n = TALK.roomNpcs.resident[0]; if (!n.dead) CHAR.animate(resident, dt, 0, { talk: TALK.speaking === resWho }); }
   };
   // ---------- 메뉴 · 활동 ----------

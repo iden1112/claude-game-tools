@@ -150,6 +150,20 @@ const CHAR = (() => {
       c.legs[0].rotation.x = Math.max(0, Math.sin(t)) * -1.0; c.legs[1].rotation.x = Math.max(0, -Math.sin(t)) * -1.0;
       c.head.rotation.z = Math.sin(t * 2) * 0.35;
     }
+    // ---- 여러 동작 ----
+    const A0 = c.arms[0], A1 = c.arms[1];
+    if (opt.idle === 'phone') { A1.rotation.set(-2.5, 0, 0.55); c.head.rotation.z = 0.15; prop(ch, 'phone', true); } else prop(ch, 'phone', false);
+    if (opt.idle === 'stretch') { const k = (Math.sin(G.t * 1.5) + 1) / 2; A0.rotation.set(0, 0, -2.4 - k * 0.5); A1.rotation.set(0, 0, 2.4 + k * 0.5); c.body.rotation.x = -0.1 * k; }
+    if (opt.idle === 'scratch') { A1.rotation.set(-2.9, 0, 0.4 + Math.sin(G.t * 18) * 0.12); c.head.rotation.z = -0.15; }
+    if (opt.idle === 'watch') { A0.rotation.set(-1.4, 0, -0.7); c.head.rotation.x = 0.35; }
+    if (opt.idle === 'yawn') { A0.rotation.set(-2.6, 0, -0.3); c.mouth.scale.y = 0.05; c.head.rotation.x = -0.25; }
+    if (opt.handsUp) { A0.rotation.set(0, 0, -2.85 + Math.sin(G.t * 12) * 0.05); A1.rotation.set(0, 0, 2.85 - Math.sin(G.t * 12) * 0.05); c.legs[0].rotation.x = c.legs[1].rotation.x = 0; c.mouth.scale.y = 0.04; }
+    if (opt.cower) { c.body.position.y = -0.38; c.body.rotation.x = 0.5; c.legs[0].rotation.x = c.legs[1].rotation.x = -1.3; A0.rotation.set(-2.6, 0, -0.6); A1.rotation.set(-2.6, 0, 0.6); c.head.rotation.x = 0.4 + Math.sin(G.t * 30) * 0.04; }
+    if (opt.flail) { A0.rotation.set(Math.sin(G.t * 20) * 0.5, 0, -2.3 - Math.sin(G.t * 17) * 0.4); A1.rotation.set(-Math.sin(G.t * 20) * 0.5, 0, 2.3 + Math.sin(G.t * 19) * 0.4); c.mouth.scale.y = 0.05; }
+    if (opt.aim) { A1.rotation.set(-1.55, 0, 0.12); A0.rotation.set(-1.45, 0, -0.5); c.head.rotation.x = 0.05; }
+    if (opt.cuff) { const k = Math.sin(G.t * 10); A1.rotation.set(-1.2 + k * 0.2, 0, 0.3); A0.rotation.set(-1.1 - k * 0.2, 0, -0.3); }
+    if (opt.bag) { const k = (Math.sin(G.t * 7) + 1) / 2; A0.rotation.set(-1.0 - k * 0.6, 0, -0.2 + k * 0.7); A1.rotation.set(-1.0, 0, 0.35); prop(ch, 'bag', true, opt.bagSize || 1); c.head.rotation.x = 0.3; } else prop(ch, 'bag', false);
+    if (c.flinch > 0) { c.flinch -= dt; c.body.rotation.x = -c.flinch * 1.5; c.head.rotation.x = -c.flinch * 2; }
     if (opt.sit) { c.legs[0].rotation.x = c.legs[1].rotation.x = -1.5; c.body.position.y = -0.33; c.body.rotation.set(0, 0, 0); }
     // 데굴데굴 눈알 (스프링)
     c.blink -= dt;
@@ -158,6 +172,19 @@ const CHAR = (() => {
     if (c.blink < 0) { c.blink = rand(0.5, 2.5); c.pv[0] += rand(-0.6, 0.6); c.pv[1] += rand(-0.6, 0.6); }
     for (let k = 0; k < 2; k++) { const tgt = k ? ty : tx; c.pv[k] += (-(c.po[k] - tgt) * 160 - c.pv[k] * 9) * dt; c.po[k] = clamp(c.po[k] + c.pv[k] * dt, -0.022, 0.022); }
     for (const p of c.pupils) { p.position.x = p.userData.base.x + c.po[0]; p.position.y = p.userData.base.y + c.po[1]; }
+  }
+  // 손에 드는 소품 (휴대폰 · 돈가방)
+  function prop(ch, kind, on, size) {
+    const c = ch.userData.c; c.props = c.props || {};
+    let m = c.props[kind];
+    if (!on) { if (m) m.visible = false; return; }
+    if (!m) {
+      m = new THREE.Group();
+      if (kind === 'phone') { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.012), mat(0x222222)); m.add(b); const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.08), new THREE.MeshBasicMaterial({ color: 0x5ab0ff })); sc.position.z = 0.007; m.add(sc); m.position.set(0, -0.66, 0.06); }
+      else { const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), mat(0x3a3020)); b.scale.set(1, 0.85, 0.8); m.add(b); const k = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.08, 6), mat(0x3a3020)); k.position.y = 0.15; m.add(k); const sym = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.12), new THREE.MeshBasicMaterial({ map: CITY.textTex('₩', '#3a3020', '#ffe066', 64, 64), transparent: true })); sym.position.z = 0.13; m.add(sym); m.position.set(0, -0.78, 0.05); }
+      c.arms[kind === 'phone' ? 1 : 1].add(m); c.props[kind] = m;
+    }
+    m.visible = true; if (size) m.scale.setScalar(size);
   }
   // 정해진 씨앗으로 같은 모습 만들기 (저장해도 같은 사람)
   function seeded(seed, o) { const orig = Math.random; Math.random = srng(seed); try { return make(o || {}); } finally { Math.random = orig; } }

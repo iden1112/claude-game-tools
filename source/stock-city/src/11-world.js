@@ -96,6 +96,7 @@ const WORLD = (() => {
     G.interacts.push({ area: 'store', x: r.counter.x - 1.6, z: r.counter.z, r: 1.6, cond: () => !G.job, label: () => '🛒 물건 사기 (먹을 것 · 선물 · 복권)', act: () => TALK.shop() });
     const shopper = CHAR.seeded(888, { outfit: 'apron', outfitColor: 0x2f9e44, hair: 'bowl' }); shopper.position.set(r.counter.x + 0.3, 0, r.counter.z + 1.7); shopper.rotation.y = Math.PI; shopper.visible = false; G.scene.add(shopper); W.storeClerk = shopper;
     TALK.addRoomNpc('store', TALK.make('clerk', '점장님', 'citizen', '투덜', '냥이마트 점장'), shopper, r.counter.x + 0.3, r.counter.z - 0.4, 1.4);
+    G.interacts.push({ area: 'store', x: r.counter.x, z: r.counter.z, r: 2.2, cond: () => !G.job && COMBAT.cur() !== 'fist' && !ROB.cur, label: () => '🔫 「돈 내놔!」 냥이마트 털기', act: () => ROB.startStore('냥이마트', 'nyang', shopper) });
     const rs = CITY.spot.restaurant; add({ x: rs.x, z: rs.z, cond: () => !G.job, label: () => S.hired.delivery && !S.doneToday.delivery ? '🛵 배달 알바 시작하기' : '🍗 치킨 사 먹기 (18,000원 · 체력 +50)', act: () => { if (S.hired.delivery && !S.doneToday.delivery) JOBS.start('delivery'); else if (S.energy < S.maxEnergy && spend(18000, '번개 치킨', '🍗')) { gainEnergy(50); W.passTime(20); } } });
     const cw = CITY.spot.carwash.office; add({ x: cw.x, z: cw.z, cond: () => !G.job, label: () => '🚿 손세차 알바 시작하기', act: () => JOBS.start('carwash') });
     const wh = CITY.spot.warehouse; add({ x: wh.x - 6, z: wh.z - 2, r: 3, cond: () => !G.job, label: () => '📦 택배 상하차 알바 시작하기', act: () => JOBS.start('parcel') });
@@ -110,6 +111,7 @@ const WORLD = (() => {
     const civ = [['gunshop', '불꽃 총포사', '#3a2a1a'], ['hospital', '튼튼 병원', '#e03131'], ['police', '주식왕 경찰서', '#1c3d7a'], ['dealer', '부릉부릉 자동차', '#c92a2a']];
     civ.forEach(([k, nm, col], i) => { const s = CITY.spot[k]; const door = { x: s.x, z: s.z, shop: nm, floors: k === 'hospital' ? 6 : 1, color: col, idx: 9000 + i }; add({ x: s.x, z: s.z, r: 2.6, label: () => `🚪 ${nm} 들어가기`, act: () => PLACES.enter(door) }); });
     add({ x: CITY.spot.bank.x, z: CITY.spot.bank.z, r: 2.6, label: () => '🏦 황금은행 들어가기', act: () => W.enterInterior('bank') });
+    add({ x: CITY.spot.garage.x, z: CITY.spot.garage.z - 3, r: 6, label: () => PLAYER.vehicle && PLAYER.vehicle.speed >= 20 ? '🔧 정비소에서 차 튜닝하기' : '🔧 부릉 정비소 (차를 타고 들어와요)', act: () => TUNE.open() });
     const fm2 = CITY.spot.fishmarket; const seller = CHAR.seeded(1212, { outfit: 'apron', outfitColor: 0x1c7ed6, hair: 'band', stache: true }); seller.position.set(fm2.x + 1.5, 0.15, fm2.z - 4.6); G.scene.add(seller); W.seller = seller;
     TALK.addRoomNpc('city', TALK.make('seller', '수산 이모', 'seller', '수다', '싱싱 수산 사장님'), seller, fm2.x + 1.5, fm2.z - 0.2, 2.2);
   }
@@ -231,7 +233,7 @@ const WORLD = (() => {
     if (G.job && G.job.update) G.job.update(dt);
     ELEV.update(dt); ELEV.animate(dt);
     COMBAT.update(dt); COMBAT.tracers(dt); COMBAT.detailUpdate(dt);
-    if (W.storeClerk && G.area === 'store') CHAR.animate(W.storeClerk, dt, 0, { talk: TALK.speaking && TALK.speaking.id === 'clerk' });
+    if (W.storeClerk && G.area === 'store') { const rb = ROB.cur && ROB.cur.clerk === W.storeClerk; CHAR.animate(W.storeClerk, dt, 0, { talk: TALK.speaking && TALK.speaking.id === 'clerk', bag: rb, bagSize: rb ? ROB.cur.bagSize : 1 }); }
     if (W.seller && inCityNow()) CHAR.animate(W.seller, dt, 0, { talk: TALK.speaking && TALK.speaking.role === 'seller', wave: !TALK.speaking && Math.sin(G.t) > 0.7 });
     const inCity = G.area === 'city';
     NPCS.update(dt, G.camera.position, inCity);

@@ -13,25 +13,83 @@ const COMBAT = (() => {
   C.cur = () => (S.wep && (S.wep === 'fist' || guns()[S.wep]) ? S.wep : 'fist');
   // ---------- 1인칭 총 모델 ----------
   let gunG = null, muzzle = null, recoil = 0;
+  let parts = {};
   function gunModel(id) {
-    if (gunG) G.camera.remove(gunG); gunG = null; PLAYER.hands.visible = !PLAYER.vehicle;
+    if (gunG) G.camera.remove(gunG); gunG = null; PLAYER.hands.visible = !PLAYER.vehicle; parts = {};
     if (id === 'fist') return;
-    const g = new THREE.Group(), dark = CITY.phong(0x22252b), wood = CITY.phong(0x6a4a2a), skin = CHAR.mat(S.look && S.look.skin != null ? S.look.skin : 0xe8b48c);
-    const L = { pistol: 0.32, smg: 0.5, shotgun: 0.85, rifle: 0.8 }[id];
-    CITY.box(0.07, 0.09, L, dark, 0, 0.02, -L / 2, g, false);
-    CITY.box(0.05, 0.16, 0.08, id === 'shotgun' ? wood : dark, 0, -0.08, -0.06, g, false);
-    if (id !== 'pistol') { CITY.box(0.06, 0.1, 0.3, id === 'shotgun' ? wood : dark, 0, -0.02, 0.18, g, false); CITY.box(0.05, 0.14, 0.06, dark, 0, -0.09, -0.25, g, false); }
-    if (id === 'rifle') CITY.box(0.03, 0.05, 0.12, dark, 0, 0.1, -0.2, g, false);
-    CITY.box(0.1, 0.1, 0.16, skin, 0, -0.1, 0.02, g, false);
+    const g = new THREE.Group();
+    const metal = new THREE.MeshPhongMaterial({ color: 0x2b2e34, shininess: 90, specular: 0x8a8f99 }), black = new THREE.MeshPhongMaterial({ color: 0x141518, shininess: 30, specular: 0x333333 });
+    const wood = new THREE.MeshPhongMaterial({ color: 0x7a4a26, shininess: 40, specular: 0x553322 }), steel = new THREE.MeshPhongMaterial({ color: 0x8a9099, shininess: 120, specular: 0xffffff });
+    const skin = new THREE.MeshPhongMaterial({ color: S.look && S.look.skin != null ? S.look.skin : 0xe8b48c, flatShading: true }), sleeve = new THREE.MeshPhongMaterial({ color: S.look && S.look.shirt != null ? S.look.shirt : 0x3a7bd5, flatShading: true });
+    const bx = (w, h, d, m, x, y, z, p, rx) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; (p || g).add(o); return o; };
+    const cy = (r, l, m, x, y, z, p, seg) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, seg || 12), m); o.rotation.x = Math.PI / 2; o.position.set(x, y, z); (p || g).add(o); return o; };
+    let L = 0.3;
+    if (id === 'pistol') {
+      const slide = new THREE.Group(); g.add(slide); parts.slide = slide;
+      bx(0.06, 0.055, 0.3, metal, 0, 0.035, -0.12, slide); for (let i = 0; i < 6; i++) bx(0.062, 0.04, 0.006, black, 0, 0.035, 0.0 - i * 0.012, slide);
+      bx(0.012, 0.02, 0.012, black, 0, 0.07, -0.26, slide); bx(0.03, 0.018, 0.012, black, 0, 0.07, 0.02, slide);
+      cy(0.012, 0.03, steel, 0, 0.035, -0.28);
+      bx(0.055, 0.04, 0.26, black, 0, -0.01, -0.12); // 프레임
+      const grip = bx(0.055, 0.15, 0.07, black, 0, -0.09, 0.0, null, 0.25); for (let i = 0; i < 5; i++) bx(0.058, 0.006, 0.072, metal, 0, -0.04 - i * 0.025, 0.0 + i * 0.006, null, 0.25);
+      const tg = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 12, Math.PI), black); tg.rotation.set(0, Math.PI / 2, Math.PI); tg.position.set(0, -0.03, -0.06); g.add(tg);
+      parts.mag = bx(0.045, 0.02, 0.06, metal, 0, -0.17, 0.02, null, 0.25);
+      L = 0.3;
+    } else {
+      const long = { smg: [0.34, 0.16], shotgun: [0.7, 0.3], rifle: [0.62, 0.3] }[id];
+      L = long[0];
+      bx(0.07, 0.09, 0.3, id === 'shotgun' ? metal : black, 0, 0.02, -0.08); // 몸통
+      bx(0.05, 0.04, 0.26, metal, 0, 0.075, -0.08); // 위 레일
+      for (let i = 0; i < 8; i++) bx(0.055, 0.012, 0.015, black, 0, 0.1, 0.03 - i * 0.03);
+      cy(id === 'shotgun' ? 0.022 : 0.014, L, steel, 0, id === 'shotgun' ? 0.04 : 0.03, -0.2 - L / 2 + 0.1);
+      if (id === 'shotgun') { cy(0.018, L * 0.8, metal, 0, 0.0, -0.18 - L * 0.4 + 0.1); parts.pump = bx(0.06, 0.06, 0.16, wood, 0, 0.0, -0.36); bx(0.05, 0.08, 0.3, wood, 0, -0.02, 0.2, null, -0.12); }
+      else if (id === 'rifle') { bx(0.075, 0.075, 0.26, black, 0, 0.025, -0.36); for (let i = 0; i < 5; i++) bx(0.08, 0.012, 0.02, metal, 0, 0.065, -0.26 - i * 0.045); cy(0.024, 0.06, black, 0, 0.03, -0.2 - L + 0.08); bx(0.045, 0.07, 0.28, black, 0, -0.005, 0.22); bx(0.05, 0.11, 0.05, black, 0, -0.03, 0.34); const sc = cy(0.024, 0.18, black, 0, 0.13, -0.06); cy(0.03, 0.025, black, 0, 0.13, -0.15); cy(0.03, 0.025, black, 0, 0.13, 0.03); const lens = new THREE.Mesh(new THREE.CircleGeometry(0.022, 12), new THREE.MeshBasicMaterial({ color: 0x5ab0ff })); lens.position.set(0, 0.13, 0.044); g.add(lens); bx(0.02, 0.04, 0.03, black, 0, 0.1, -0.06); }
+      else { bx(0.04, 0.04, 0.22, black, 0, 0.0, 0.18); bx(0.04, 0.1, 0.03, black, 0, -0.03, 0.29); cy(0.022, 0.1, black, 0, 0.03, -0.2 - L + 0.06); }
+      bx(0.05, 0.13, 0.06, black, 0, -0.08, 0.04, null, 0.25);
+      const tg = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 6, 12, Math.PI), black); tg.rotation.set(0, Math.PI / 2, Math.PI); tg.position.set(0, -0.025, -0.02); g.add(tg);
+      if (id !== 'shotgun') { parts.mag = bx(0.04, 0.16, 0.06, metal, 0, -0.1, -0.1, null, id === 'rifle' ? -0.25 : 0); }
+      // 받치는 왼손
+      const lh = new THREE.Group(); lh.position.set(-0.02, -0.06, id === 'smg' ? -0.2 : -0.36); g.add(lh);
+      bx(0.07, 0.07, 0.11, skin, 0, 0, 0, lh); bx(0.08, 0.08, 0.36, sleeve, -0.05, -0.06, 0.2, lh, 0.15).rotation.y = 0.35;
+    }
+    // 오른손
+    const rh = new THREE.Group(); rh.position.set(0, -0.1, 0.03); g.add(rh);
+    bx(0.075, 0.09, 0.09, skin, 0, 0, 0, rh); bx(0.085, 0.09, 0.4, sleeve, 0.04, -0.06, 0.24, rh, 0.1);
     g.traverse((m) => { if (m.isMesh) { m.castShadow = false; m.renderOrder = 10; } });
-    g.scale.setScalar(0.62); g.position.set(0.2, -0.2, -0.42); G.camera.add(g); gunG = g; PLAYER.hands.visible = false;
-    muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.02, -L - 0.02); g.add(muzzle);
+    const sc = id === 'pistol' ? 0.95 : 0.85;
+    g.scale.setScalar(sc); g.position.set(0.17, -0.17, -0.36); g.userData.base = g.position.clone(); G.camera.add(g); gunG = g; PLAYER.hands.visible = false;
+    muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.035, -L - 0.12); g.add(muzzle);
+    parts.eject = new THREE.Object3D(); parts.eject.position.set(0.04, 0.05, -0.05); g.add(parts.eject);
+    if (parts.mag) parts.magBase = parts.mag.position.clone();
+  }
+  C.gunAnim = (dt) => {
+    if (!gunG) return;
+    const b = gunG.userData.base, sp = PLAYER.speed;
+    const sway = Math.sin(PLAYER.bob * 2) * 0.008 * Math.min(1, sp / 4), run = PLAYER.running() ? 1 : 0;
+    gunG.position.set(b.x + sway + run * 0.05, b.y + Math.abs(Math.cos(PLAYER.bob)) * 0.01 * Math.min(1, sp / 4) - run * 0.04, b.z + recoil * 0.07);
+    gunG.rotation.set(recoil * 0.22 + run * -0.4, run * 0.6, 0);
+    if (parts.slide) parts.slide.position.z = recoil * 0.06;
+    if (parts.pump) parts.pump.position.z = -0.36 + (C.cool > 0.3 && C.cool < 0.7 ? 0.08 : 0);
+    // 장전: 총을 기울이고 탄창이 빠졌다 들어가요
+    if (C.reloadT > 0) { const k = 1 - C.reloadT / 1.1, tilt = Math.sin(k * Math.PI); gunG.rotation.z = tilt * 0.6; gunG.rotation.x += tilt * 0.3; gunG.position.y -= tilt * 0.06; if (parts.mag) parts.mag.position.y = parts.magBase.y - (k < 0.5 ? k * 0.5 : (1 - k) * 0.5); }
+    else if (parts.mag) parts.mag.position.copy(parts.magBase);
+  };
+  // 탄피
+  function casing() {
+    if (!parts.eject) return; const p = parts.eject.getWorldPosition(new THREE.Vector3());
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(G.camera.quaternion);
+    G.fx.emit(p, { vel: { x: right.x * 2.5 + rand(-0.3, 0.3), y: rand(1.5, 2.5), z: right.z * 2.5 + rand(-0.3, 0.3) }, gravity: 12, life: 0.7, size: 0.035, color: 0xd9a43a, shape: 'square', spin: 20, floor: PLAYER.obj.position.y + 0.02, bounce: 0.3 });
   }
   C.select = (id) => {
     if (id !== 'fist' && !guns()[id]) return UI.toast('🔫', `${C.W[id].name}이(가) 없어요. 「불꽃 총포사」에서 사요`);
     S.wep = id; gunModel(PLAYER.vehicle ? 'fist' : id); C.hud(); WORLD.sfx('click');
   };
   C.cycle = (d) => { const own = C.ORDER.filter((k) => k === 'fist' || guns()[k]); let i = own.indexOf(C.cur()); i = (i + d + own.length) % own.length; C.select(own[i]); };
+  C.aimingAt = (x, z, r) => {
+    if (C.cur() === 'fist' || G.area !== 'city' || PLAYER.vehicle) return false;
+    const pp = PLAYER.obj.position, dx = x - pp.x, dz = z - pp.z, d = Math.hypot(dx, dz); if (d > r || d < 0.5) return false;
+    return (dx * Math.sin(PLAYER.yaw) + dz * Math.cos(PLAYER.yaw)) / d > 0.97;
+  };
+  C.gunOut = () => !!gunG;
   C.reload = () => {
     const id = C.cur(), w = C.W[id], g = guns()[id]; if (!g || id === 'fist') return;
     const need = w.mag - g.mag; if (need <= 0 || g.ammo <= 0) return;
@@ -41,7 +99,7 @@ const COMBAT = (() => {
   const ray = new THREE.Vector3(), org = new THREE.Vector3();
   C.update = (dt) => {
     if (C.cool > 0) C.cool -= dt; if (C.reloadT > 0) C.reloadT -= dt; if (C.firedT > 0) C.firedT -= dt;
-    recoil = lerp(recoil, 0, Math.min(1, dt * 12)); if (gunG) { gunG.position.z = -0.42 + recoil * 0.08; gunG.rotation.x = recoil * 0.25; gunG.position.y = -0.2 - (C.reloadT > 0 ? 0.15 : 0); }
+    recoil = lerp(recoil, 0, Math.min(1, dt * 12)); C.gunAnim(dt);
     const id = C.cur(), w = C.W[id];
     const canAct = G.started && !G.modalOpen && !G.phoneOpen && !C.dead && !ELEV.riding() && !PLAYER.vehicle;
     if (canAct && C.trigger && C.cool <= 0 && !(C.reloadT > 0)) { attack(id, w); if (!w.auto) C.trigger = false; }
@@ -65,7 +123,7 @@ const COMBAT = (() => {
     g.mag--; recoil = 1; PLAYER.pitch = Math.min(1.45, PLAYER.pitch + (id === 'shotgun' ? 0.05 : 0.012)); WORLD.sfx(id === 'shotgun' ? 'shotgun' : 'shot');
     G.camera.getWorldDirection(ray); org.copy(G.camera.position);
     const mp = muzzle ? muzzle.getWorldPosition(new THREE.Vector3()) : org.clone();
-    G.fx.flash(mp, { color: 0xffd080, size: 0.35, life: 0.05 });
+    G.fx.flash(mp, { color: 0xffd080, size: id === 'shotgun' ? 0.6 : 0.35, life: 0.05 }); G.fx.emit(mp, { vel: { x: 0, y: 0.4, z: 0 }, life: 0.35, size: 0.08, size2: 0.3, color: 0xcccccc, shape: 'puff', alpha: 0.5 }); casing();
     for (let k = 0; k < (w.pellets || 1); k++) {
       const d = ray.clone().add(V3(gauss() * w.spread, gauss() * w.spread, gauss() * w.spread)).normalize();
       const h = cast(org, d, w.range);
@@ -142,7 +200,7 @@ const COMBAT = (() => {
     G.fx.hit(pt, { color: 0xffffff });
     c.dmgParts = c.dmgParts || { tires: 0 };
     // 타이어
-    if (lp.y < 0.8) for (const w of m.userData.wheels) { if (w.userData.flat) continue; const [wx, wz] = w.userData.lp; if (Math.hypot(lp.x - wx, lp.z - wz) < 0.7) { w.userData.flat = true; w.scale.set(1, 1, 0.55); w.position.y -= 0.12; c.dmgParts.tires++; m.children[0].rotation.z += (wx > 0 ? -1 : 1) * 0.04; m.children[0].rotation.x += (wz > 0 ? 1 : -1) * 0.03; if (c.sp) c.sp *= 0.55; G.fx.dust(pt); WORLD.sfx('pop'); NPCS.alert && c.panic != null && (c.panic = 4); return; } }
+    if (lp.y < 0.8) for (const w of m.userData.wheels) { if (w.userData.flat) continue; const [wx, wz] = w.userData.lp; if (Math.hypot(lp.x - wx, lp.z - wz) < 0.7) { w.userData.flat = true; w.scale.set(1, 0.7, 1); w.position.y -= 0.1; c.dmgParts.tires++; m.children[0].rotation.z += (wx > 0 ? -1 : 1) * 0.04; m.children[0].rotation.x += (wz > 0 ? 1 : -1) * 0.03; if (c.sp) c.sp *= 0.55; G.fx.dust(pt); WORLD.sfx('pop'); NPCS.alert && c.panic != null && (c.panic = 4); return; } }
     // 유리
     const gl = m.userData.glass;
     if (gl && lp.y > m.userData.glassY && !c.dmgParts.glass) { c.dmgParts.glass = 1; gl.material = CITY.phong(0x9fb8c8, { transparent: true, opacity: 0.45 }); G.fx.debris(pt, { color: 0xcfe8ff }); WORLD.sfx('glass'); }
@@ -179,7 +237,7 @@ const COMBAT = (() => {
   // ---------- 플레이어 체력 ----------
   C.hurtPlayer = (dmg, src) => {
     if (C.dead || G.area !== 'city' && !ROB.inside()) return;
-    if (PLAYER.vehicle && PLAYER.vehicle.speed >= 20) dmg *= 0.6;
+    if (PLAYER.vehicle && PLAYER.vehicle.speed >= 20) dmg *= (PLAYER.vehicle.tune && PLAYER.vehicle.tune.armor) ? 0.25 : 0.6;
     if (C.armor > 0) { const a = Math.min(C.armor, dmg * 0.7); C.armor -= a; dmg -= a; }
     C.hp -= dmg; C.hurtT = 0; C.hudHp();
     const v = $('hurt'); v.style.opacity = 0.7; setTimeout(() => (v.style.opacity = 0), 150);
@@ -229,9 +287,9 @@ const COMBAT = (() => {
     ch.position.set(x, 0, z); C.cops.push(c); return c;
   }
   C.hurtCop = (c, dmg) => {
-    if (c.dead) return; c.hp -= dmg; G.fx.hit(c.ch.position.clone().add(V3(0, 1.3, 0))); c.state = 'chase';
+    if (c.dead) return; c.hp -= dmg; c.ch.userData.c.flinch = 0.3; G.fx.hit(c.ch.position.clone().add(V3(0, 1.3, 0))); c.state = 'chase';
     if (C.wanted < 1) C.setWanted(1);
-    if (c.hp <= 0) { c.dead = true; c.deadT = 120; c.ch.rotation.set(-Math.PI / 2, c.ch.rotation.y, 0, 'YXZ'); c.ch.position.y = 0.3; C.crime('copkill', c.x, c.z); NPCS.alert(c.x, c.z, 35, 'death'); if (Math.random() < 0.5) C.dropCash(c.x, c.z, 5000); }
+    if (c.hp <= 0) { c.dead = true; c.deadT = 120; c.fall = 0; C.crime('copkill', c.x, c.z); NPCS.alert(c.x, c.z, 35, 'death'); if (Math.random() < 0.5) C.dropCash(c.x, c.z, 5000); }
   };
   function spawnPoint(minD, maxD) {
     const pp = PLAYER.obj.position;
@@ -296,7 +354,7 @@ const COMBAT = (() => {
       const far = Math.hypot(c.x - pp.x, c.z - pp.z);
       c.ch.visible = inCity && far < 130;
       if (c.say > 0) c.say -= dt;
-      if (c.dead) { c.deadT -= dt; if (c.deadT <= 0) { G.scene.remove(c.ch); C.cops.splice(i, 1); } continue; }
+      if (c.dead) { if (c.fall < 1) NPCS.fallAnim(c, dt); c.deadT -= dt; if (c.deadT <= 0) { G.scene.remove(c.ch); C.cops.splice(i, 1); } continue; }
       if ((c.state === 'leave' && far > 60) || far > 280) { G.scene.remove(c.ch); C.cops.splice(i, 1); continue; }
       let mv = 0, shoot = false;
       if (c.state === 'chase' && inCity && !C.dead) {
@@ -316,7 +374,7 @@ const COMBAT = (() => {
         c.s += dt * 1.3; const q = NPCS.ringPos(c.cx, c.cz, c.s); NPCS.moveAgent(c, q[0], q[1], 1.6, dt); mv = 1;
       }
       c.ch.position.set(c.x, CITY.groundY(c.x, c.z), c.z);
-      if (c.ch.visible) { CHAR.animate(c.ch, dt, mv, { }); if (shoot || (c.state === 'chase' && w >= 2)) { const a = c.ch.userData.c.arms[1]; a.rotation.x = -1.5; } }
+      if (c.ch.visible) CHAR.animate(c.ch, dt, mv, { aim: (shoot || (c.state === 'chase' && w >= 2)) && mv < 2, cuff: c.arrest > 0.3 });
     }
     // 경찰차
     for (let i = C.pcars.length - 1; i >= 0; i--) {
@@ -446,12 +504,12 @@ const ROB = (() => {
     if (c.kind === 'store') {
       if (!c.clerk || G.area === 'city') { UI.toast('💨', '가게를 나와서 강도가 취소됐어요'); return R.cancel(); }
       const d = Math.hypot(c.clerk.position.x - PLAYER.obj.position.x, c.clerk.position.z - PLAYER.obj.position.z);
-      const cc = c.clerk.userData.c; if (cc) { cc.arms[0].rotation.z = -2.8; cc.arms[1].rotation.z = 2.8; }
+      c.bagSize = 0.4 + Math.min(1, c.t / c.need) * 0.8;
       if (d < 5) c.t += dt;
       bar.classList.remove('hidden'); bar.innerHTML = `💰 돈 담는 중… <i style="width:${Math.min(100, c.t / c.need * 100)}%"></i>`;
-      if (c.t >= c.need) { addMoney(c.total, '가게 털기', '💰'); R.cancel(); COMBAT.setWanted(Math.max(COMBAT.wanted, 2)); UI.toast('🚨', '경보가 울렸어요! 경찰이 와요'); }
+      if (c.t >= c.need) { G.fx.coins(c.clerk.position.clone().add(V3(0, 1.4, 0))); addMoney(c.total, '가게 털기 (돈가방)', '💰'); R.cancel(); COMBAT.setWanted(Math.max(COMBAT.wanted, 2)); UI.toast('🚨', '경보가 울렸어요! 경찰이 와요'); }
     } else if (c.kind === 'bank') {
-      tellers.forEach((t) => { const cc = t.ch.userData.c; cc.arms[0].rotation.z = -2.8; cc.arms[1].rotation.z = 2.8; });
+      tellers.forEach((t) => CHAR.animate(t.ch, dt, 0, { handsUp: !t.dead, cower: t.who.id === 'bguard' && !t.dead }));
       bar.classList.remove('hidden'); bar.innerHTML = `🏦 은행 털이 중 · 챙긴 돈 ${wonShort(c.loot)} ${c.open ? '· 다 챙겼으면 도망쳐요!' : '· 금고 문을 따요'}`;
       if (G.area === 'city') { COMBAT.setWanted(Math.max(COMBAT.wanted, c.loot > 0 ? 4 : 3)); UI.toast('🚁', c.loot > 0 ? `<b>${wonShort(c.loot)} 챙겨서 탈출!</b><small>경찰 헬기를 따돌려요!</small>` : '빈손으로 나왔어요…'); R.cancel(); }
     }

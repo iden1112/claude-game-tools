@@ -501,7 +501,13 @@ const CITY = (() => {
     box(3, 1, 0.3, 0xe03131, C.spot.hospital.x, 16, C.spot.hospital.z - 1.85); box(1, 3, 0.3, 0xe03131, C.spot.hospital.x, 16, C.spot.hospital.z - 1.85);
     C.spot.gunshop = front(6, 4, 14, 10, 6, 2, '🔫 불꽃 총포사', '#3a2a1a', '#ff922b');
     C.spot.dealer = front(3, 5, 22, 12, 7, 1, '🚗 부릉부릉 자동차', '#c92a2a', '#fff');
-    return ['2,1', '5,2', '1,2', '6,4', '3,5'];
+    const gb = bc(6, 1); bld(gb.x - 7, gb.z + 9, 10, 12, 8, 0, {}); bld(gb.x + 9, gb.z + 9, 8, 12, 8, 0, {});
+    box(8, 0.5, 13, 0xf08c00, gb.x + 1, 7.7, gb.z + 9); for (const dx of [-2.6, 4.6]) cyl(0.2, 0.2, 7.5, 8, 0x555555, gb.x + dx, 3.75, gb.z + 15);
+    sign('🔧 부릉 정비소 · 튜닝', '#f08c00', '#111', 9, 1.4, gb.x + 1, 6.6, gb.z + 15.3, 0);
+    box(6, 0.04, 10, 0x6a6e76, gb.x + 1, 0.17, gb.z + 9, group, false); for (let k = 0; k < 4; k++) box(0.3, 0.05, 1.2, 0xffd43b, gb.x - 1.4 + (k % 2) * 4.8, 0.2, gb.z + 6 + Math.floor(k / 2) * 5, group, false);
+    C.spot.garage = { x: gb.x + 1, z: gb.z + 12 };
+    genericBlock(6, 1, [2, 3]);
+    return ['2,1', '5,2', '1,2', '6,4', '3,5', '6,1'];
   }
   // ---------- 거리 소품: 버스정류장 · 소화전 · 쓰레기통 ----------
   function props() {
