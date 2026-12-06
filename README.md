@@ -11,7 +11,7 @@ games/
 ├── fishing/    낚시          픽셀 피싱 빌리지(최신·이전) · 바다낚시 · 낚싯배 강화 단계
 ├── healing/    힐링·키우기   고래 등 농장 · 작은 행성 정원
 ├── life/       경영·생활     주식왕 시티
-├── minigame/   미니게임      숨 참기 다이버 · 잿불 대장장이
+├── minigame/   미니게임      숨 참기 다이버 · 잿불 대장장이 · 한글 타자 연습 · 산타 썰매 대작전
 └── tools/      도구·미리보기 비행기 모델 미리보기 · 3D 게임 도구 미리보기
 source/training-1v1/          훈련장 1v1 원본 코드 (src/*.js 를 build.py 로 합쳐요)
 source/stock-city/            주식왕 시티 원본 코드 (src/*.js + shell.html → build.py)
