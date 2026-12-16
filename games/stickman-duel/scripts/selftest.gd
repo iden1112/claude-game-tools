@@ -173,6 +173,20 @@ func _drift() -> void:
 		for i in 60:
 			game.step()
 		print("방향 %d: 속도 %d, 멈출 때까지 %d" % [dir, v, f.pos[Fighter.HIP].x - x])
+	print("매 라운드 뽑기: ", game.every_round)
+	var same := 0
+	var was: Array = game.weapon.duplicate()
+	game.round_no = 0
+	for r in 200:
+		game.next_round()
+		same += int(game.weapon[0] == was[0]) + int(game.weapon[1] == was[1]) + int(not game.roll_full)
+		was = game.weapon.duplicate()
+	print("200라운드 중 무기가 안 바뀐 횟수: ", same)
+	game.state = Game.S.FIGHT
+	game.brains = [null, null]
+	f = game.fighters[0]
+	for i in 60:
+		game.step()
 	var y := f.pos[Fighter.HIP].y
 	var top := y
 	f.up = true

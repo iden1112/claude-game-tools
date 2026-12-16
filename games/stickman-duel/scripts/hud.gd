@@ -112,7 +112,7 @@ func _build_menu() -> void:
 		row.add_child(b)
 	_choice(v, "컴퓨터 실력", "level", [["쉬움", 0], ["보통", 1], ["어려움", 2]])
 	_choice(v, "승리 점수", "goal", [["3점", 3], ["5점", 5], ["10점", 10]])
-	_choice(v, "무기 뽑기", "every_round", [["경기 시작 때", false], ["매 라운드", true]])
+	_choice(v, "무기 뽑기", "every_round", [["매 라운드", true], ["경기 시작 때", false]])
 	v.add_child(_label("혼자: A D 이동, W 점프(두 번 가능), S 숙이기\n마우스 왼쪽이나 F 공격, 오른쪽이나 G 필살기\n둘이: 1P는 WASD+F·G, 2P는 방향키+K·L\nEsc 멈춤, F11 전체 화면, M 소리", 17, Color("eef1ff")))
 	sound_btn = _button("소리 켜짐", Color("d9def0"), 17, func() -> void:
 		game.sfx.muted = not game.sfx.muted

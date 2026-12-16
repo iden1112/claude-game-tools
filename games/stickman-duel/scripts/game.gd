@@ -24,7 +24,7 @@ var brains: Array = [null, null]
 var two_player := false
 var level := 1
 var goal := 5
-var every_round := false
+var every_round := true
 
 var weapon := [0, 0]
 var score := [0, 0]
@@ -94,7 +94,9 @@ func _load() -> void:
 	if c.load("user://settings.cfg") == OK:
 		level = c.get_value("g", "level", 1)
 		goal = c.get_value("g", "goal", 5)
-		every_round = c.get_value("g", "every_round", false)
+		# 예전 버전이 저장한 값은 무시하고 "매 라운드"를 기본으로 씀
+		if c.get_value("g", "version", 1) >= 2:
+			every_round = c.get_value("g", "every_round", true)
 		wins = c.get_value("g", "wins", 0)
 		sfx.muted = c.get_value("g", "muted", false)
 
@@ -105,6 +107,7 @@ func save() -> void:
 	var c := ConfigFile.new()
 	for k: String in ["level", "goal", "every_round", "wins"]:
 		c.set_value("g", k, get(k))
+	c.set_value("g", "version", 2)
 	c.set_value("g", "muted", sfx.muted)
 	c.save("user://settings.cfg")
 
@@ -130,9 +133,10 @@ func next_round() -> void:
 	round_no += 1
 	roll_full = round_no == 1 or every_round
 	if roll_full:
-		var a := randi() % Weapons.DATA.size()
-		var b := randi() % Weapons.DATA.size()
-		weapon = [a, b]
+		# 바로 전 라운드와 같은 무기는 나오지 않음
+		var n := Weapons.DATA.size()
+		for i in 2:
+			weapon[i] = (int(weapon[i]) + 1 + randi() % (n - 1)) % n
 	_setup_round()
 	brains = [null, null if two_player else Ai.new(fighters[1], level)]
 	state = S.ROLL
