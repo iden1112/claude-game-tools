@@ -6,6 +6,8 @@ extends RefCounted
 const H := 1.0 / 120.0
 const SPEED := 270.0      # 걷는 속도(픽셀/초)
 const JUMP := 800.0
+const WALL_PUSH := 380.0  # 벽을 박찰 때 옆으로 튀는 속도
+const WALL_SLIDE := 130.0 # 벽에 기대어 미끄러지는 속도
 const STAND := 48.0
 const DAMAGE := 0.75     # 전체 피해량. 낮추면 경기가 길어짐
 const KNOCKBACK := 0.66  # 전체 밀려나는 힘. 낮추면 낙사가 줄고 경기가 길어짐
@@ -67,6 +69,12 @@ var plat: Arena.Plat = null
 var air_t := 0.0
 var jump_lock := 0.0
 var jumps := 2
+var wall := 0          # 닿아 있는 벽의 방향(-1 왼쪽, 1 오른쪽, 0 없음)
+var wall_t := 0.0      # 벽에서 떨어진 직후에도 잠깐 벽 점프를 받아 줌
+var wall_side := 0
+var wall_lock := 0.0   # 벽을 박찬 직후 좌우 입력을 잠깐 무시
+var leaning := false
+var burn := 0.0
 var phase := 0.0
 var time := 0.0
 var trail: Array[Vector2] = []
@@ -140,10 +148,14 @@ func _pull(i: int, t: Vector2, k: float) -> void:
 func step() -> void:
 	time += H
 	var ar := game.arena
-	for n in ["stun", "slow", "frozen", "flash", "cd", "sp_cd", "hit_cd", "clash_cd", "lava_cd", "jump_lock", "whirl"]:
+	for n in ["stun", "slow", "frozen", "flash", "cd", "sp_cd", "hit_cd", "clash_cd", "lava_cd", "jump_lock", "whirl", "wall_t", "wall_lock", "burn"]:
 		var v: float = get(n)
 		if v > 0.0:
 			set(n, maxf(0.0, v - H))
+	if burn > 0.0 and alive:
+		drain(6.0 * H)
+		if randf() < 0.16:
+			game.fx.flame(pos[randi() % 7], Vector2(randf_range(-30, 30), randf_range(-150, -60)), randf_range(6, 11))
 	hp_lag = move_toward(hp_lag, hp, 40.0 * H)
 	recoil = move_toward(recoil, 0.0, 5.0 * H)
 	var want := 0.0 if not alive else (0.05 if stun > 0.0 or frozen > 0.0 else 1.0)
@@ -162,6 +174,7 @@ func step() -> void:
 		pos[i].y += grav
 
 	_find_ground(ar)
+	_find_wall(ar)
 	if alive:
 		_control(ar)
 		_pose()
@@ -210,6 +223,26 @@ func _find_ground(ar: Arena) -> void:
 			return
 
 
+## 공중에서 단단한 발판의 옆면에 몸이 닿았는지
+func _find_wall(ar: Arena) -> void:
+	wall = 0
+	leaning = false
+	if grounded or not can_act() or dash > 0.0:
+		return
+	var hip := pos[HIP]
+	for p in ar.plats:
+		if p.one_way or hip.y < p.rect.position.y - 14 or hip.y > p.rect.end.y + 6:
+			continue
+		if absf(hip.x - (p.rect.position.x - RAD[HIP])) < 9.0:
+			wall = 1
+		elif absf(hip.x - (p.rect.end.x + RAD[HIP])) < 9.0:
+			wall = -1
+	if wall != 0:
+		wall_side = wall
+		wall_t = 0.1
+		leaning = ix == wall and wall_lock <= 0.0
+
+
 func _control(ar: Arena) -> void:
 	var hip := pos[HIP]
 	var can := can_act()
@@ -220,12 +253,12 @@ func _control(ar: Arena) -> void:
 		var a := d.angle()
 		if w["id"] == "bow":
 			a -= face * absf(d.x) * 0.00022
-		if w["id"] == "bomb":
+		if w["id"] in ["bomb", "poison"]:
 			a -= face * clampf(absf(d.x) * 0.0016, 0.25, 0.8)
 		if dash <= 0.0:
 			aim = rotate_toward(aim, a, 6.5 * H)
 	# 좌우 이동
-	var target := ix * SPEED * (0.5 if slow > 0.0 else 1.0)
+	var target := (ix if wall_lock <= 0.0 else -wall_side) * SPEED * (0.5 if slow > 0.0 else 1.0)
 	var acc := 0.09 if grounded else 0.035
 	if grounded and ar.slippery:
 		acc = 0.022
@@ -271,8 +304,28 @@ func _control(ar: Arena) -> void:
 		if dn and can:
 			for i in 12:
 				pos[i].y += 900.0 * H * H
+		elif leaning and (pos[HIP].y - prev[HIP].y) / H > WALL_SLIDE:
+			for i in 12:
+				prev[i].y = lerpf(prev[i].y, pos[i].y - WALL_SLIDE * H, 0.6)
+			if randf() < 0.08:
+				game.fx.puff(pos[HIP] + Vector2(wall * 12, 30), 1, ar.dust)
+	# 벽 점프: 횟수를 쓰지 않고, 뒤이어 공중 점프도 한 번 할 수 있음
+	# 벽 쪽을 누른 채면 살짝만 튀어 같은 벽을 타고 오르고, 아니면 멀리 튐
+	if up and not _up_was and can and not grounded and wall_t > 0.0 and dash <= 0.0:
+		var climb := ix == wall_side
+		var out := WALL_PUSH * (0.55 if climb else 1.0)
+		for i in 12:
+			prev[i].x = pos[i].x + wall_side * out * H
+		set_vy(-JUMP * 0.95)
+		jumps = 1
+		jump_lock = 0.14
+		wall_lock = 0.05 if climb else 0.13
+		wall_t = 0.0
+		leaning = false
+		game.sfx.play("jump", -5.0)
+		game.fx.puff(pos[HIP] + Vector2(wall_side * 14, 24), 9, ar.dust)
 	# 점프 (공중에서 한 번 더)
-	if up and not _up_was and can and jumps > 0 and dash <= 0.0:
+	elif up and not _up_was and can and jumps > 0 and dash <= 0.0:
 		jumps -= 1
 		jump_lock = 0.14
 		set_vy(-JUMP * (1.0 if grounded else 0.9))
@@ -320,6 +373,9 @@ func _pose() -> void:
 			var x := lerpf(-13.0 if s == 0 else 13.0, sin(a) * 28.0 * signf(vx), run)
 			var y := maxf(0.0, cos(a)) * 19.0 * run
 			_pull(FL if s == 0 else FR, Vector2(hip.x + x, top - 4 - y), 0.4)
+	elif leaning:
+		_pull(FL, hip + Vector2(wall * 9, 40), 0.25)
+		_pull(FR, hip + Vector2(wall * 10, 20), 0.25)
 	else:
 		_pull(FL, hip + Vector2(-face * 14 - vx * 0.025, 38), 0.12)
 		_pull(FR, hip + Vector2(face * 14 - vx * 0.025, 28), 0.12)
@@ -362,7 +418,9 @@ func _pose() -> void:
 	elif sw >= 0.0 or whirl > 0.0:
 		_pull(TIP, pos[HR] + Vector2.from_angle(ang) * ln, 0.42)
 	# 반대쪽 팔
-	if w["id"] in ["hammer", "bat", "spear", "shotgun", "rocket", "bow"]:
+	if leaning:
+		_pull(HL, pos[NECK] + Vector2(wall * 14, -14), 0.35)
+	elif w["id"] in ["hammer", "bat", "spear", "shotgun", "rocket", "bow", "scythe", "flame", "minigun"]:
 		var grip := pos[HR] + (pos[TIP] - pos[HR]).normalized() * (16.0 if w["id"] != "bow" else -12.0)
 		_pull(HL, grip, 0.35)
 	else:
@@ -451,7 +509,7 @@ func hurt(dmg: float, kb: Vector2, at: Vector2, head := false) -> void:
 	dmg = maxf(1.0, dmg * DAMAGE)
 	kb *= KNOCKBACK
 	hp -= dmg
-	flash = 0.12
+	flash = 0.12 if dmg >= 3.0 else 0.03
 	var k := 1.0 + (1.0 - maxf(hp, 0.0) / 100.0) * 0.5
 	push(kb * k)
 	var near_i := HEAD if head else NECK
@@ -464,6 +522,21 @@ func hurt(dmg: float, kb: Vector2, at: Vector2, head := false) -> void:
 	game.on_hit(self, dmg, kb, at, head)
 	if hp <= 0.0:
 		die()
+
+
+## 밀려나거나 경직되지 않고 체력만 깎임(불, 독)
+func drain(v: float) -> void:
+	if not alive or not foe.alive or game.state == Game.S.ROLL:
+		return
+	hp -= v
+	if hp <= 0.0:
+		die()
+
+
+func heal(v: float) -> void:
+	if alive:
+		hp = minf(100.0, hp + v)
+		game.fx.word(pos[HEAD] + Vector2(0, -30), "+%d" % roundi(v), Color("8dff9a"), 22)
 
 
 func die() -> void:
@@ -485,6 +558,8 @@ func draw(c: CanvasItem) -> void:
 		body = Color(2.2, 2.2, 2.2)
 	elif slow > 0.0 or frozen > 0.0:
 		body = color.lerp(Color("8fe9ff"), 0.22)
+	elif burn > 0.0:
+		body = color.lerp(Color(1.8, 0.8, 0.2), 0.3)
 	_draw_trail(c)
 	# 목도리
 	var sc := color.lightened(0.45)
@@ -496,6 +571,11 @@ func draw(c: CanvasItem) -> void:
 	# 뒤쪽 팔다리 → 몸통 → 앞쪽 팔다리
 	var back := body.darkened(0.28)
 	_limb(c, [NECK, EL, HL], back, 8.0)
+	if w["id"] == "glove":
+		var g := (pos[HL] - pos[EL]).normalized()
+		c.draw_set_transform_matrix(Transform2D(g, Vector2(-g.y, g.x) * face, pos[HL]))
+		Weapons.glove(c, Vector2(8, 0))
+		c.draw_set_transform_matrix(Transform2D.IDENTITY)
 	_limb(c, [HIP, KL, FL], back, 9.0)
 	_limb(c, [HIP, KR, FR], body, 9.0)
 	_limb(c, [NECK, HIP], body, 12.0)

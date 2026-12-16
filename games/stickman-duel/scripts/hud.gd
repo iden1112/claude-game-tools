@@ -113,7 +113,7 @@ func _build_menu() -> void:
 	_choice(v, "컴퓨터 실력", "level", [["쉬움", 0], ["보통", 1], ["어려움", 2]])
 	_choice(v, "승리 점수", "goal", [["3점", 3], ["5점", 5], ["10점", 10]])
 	_choice(v, "무기 뽑기", "every_round", [["매 라운드", true], ["경기 시작 때", false]])
-	v.add_child(_label("혼자: A D 이동, W 점프(두 번 가능), S 숙이기\n마우스 왼쪽이나 F 공격, 오른쪽이나 G 필살기\n둘이: 1P는 WASD+F·G, 2P는 방향키+K·L\nEsc 멈춤, F11 전체 화면, M 소리", 17, Color("eef1ff")))
+	v.add_child(_label("혼자: A D 이동, W 점프(두 번 가능), S 숙이기\n벽 쪽으로 기대면 매달리고, 그때 점프하면 벽 점프\n마우스 왼쪽이나 F 공격, 오른쪽이나 G 필살기\n둘이: 1P는 WASD+F·G, 2P는 방향키+K·L\nEsc 멈춤, F11 전체 화면, M 소리", 17, Color("eef1ff")))
 	sound_btn = _button("소리 켜짐", Color("d9def0"), 17, func() -> void:
 		game.sfx.muted = not game.sfx.muted
 		game.save()
@@ -319,7 +319,7 @@ func _roll(c: Control, sz: Vector2) -> void:
 		_text(c, Vector2(mx, r.position.y + 32), name_of(i), 24, Color.WHITE, 1, 6)
 		c.draw_circle(Vector2(mx, r.position.y + 128), 72, (w["col"] as Color).lightened(0.35))
 		# 무기 그림을 원 안에 맞춤
-		var ext: Array = {"bow": [-14.0, 44.0], "flail": [-14.0, 92.0], "bomb": [-2.0, 28.0], "boom": [0.0, 34.0], "spear": [-40.0, 116.0], "rocket": [-38.0, 56.0], "shotgun": [-24.0, 54.0], "hook": [-14.0, 38.0], "laser": [-10.0, 50.0], "ice": [-28.0, 84.0], "zap": [-28.0, 82.0], "hole": [-28.0, 82.0], "hammer": [-14.0, 96.0]}.get(w["id"], [-14.0, 84.0])
+		var ext: Array = {"bow": [-14.0, 44.0], "flail": [-14.0, 92.0], "bomb": [-2.0, 28.0], "boom": [0.0, 34.0], "spear": [-40.0, 116.0], "rocket": [-38.0, 56.0], "shotgun": [-24.0, 54.0], "hook": [-14.0, 38.0], "laser": [-10.0, 50.0], "ice": [-28.0, 84.0], "zap": [-28.0, 82.0], "hole": [-28.0, 82.0], "hammer": [-14.0, 96.0], "scythe": [-30.0, 98.0], "glove": [-4.0, 32.0], "flame": [-30.0, 60.0], "minigun": [-24.0, 60.0], "poison": [-2.0, 28.0]}.get(w["id"], [-14.0, 84.0])
 		var span: float = ext[1] - ext[0]
 		var s := minf(175.0 / span, 1.55 if w["id"] == "bow" else 2.3)
 		var ang := -0.5 if i == 0 else PI + 0.5

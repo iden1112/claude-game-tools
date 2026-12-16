@@ -81,7 +81,7 @@ func think(h: float) -> void:
 			if c < best:
 				best = c
 				f.ix = int(signf(cx - hip.x))
-		if f.vel(Fighter.HIP).y > 60:
+		if f.vel(Fighter.HIP).y > 60 or f.wall != 0:
 			jump_t = 0.1
 	# 점프는 눌렀다 떼야 다시 나가므로 짧게 깜빡임
 	f.up = jump_t > 0.0 and jump_cd <= 0.0 and not f._up_was
@@ -98,4 +98,5 @@ func _sp_range() -> float:
 		"shotgun": return 260.0
 		"ice": return 200.0
 		"saber": return 700.0
+		"glove", "flame", "minigun", "scythe": return 420.0
 	return 620.0

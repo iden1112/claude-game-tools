@@ -154,7 +154,7 @@ static func draw_plat(c: CanvasItem, s: Vector2, th: int, thin: bool) -> void:
 					c.draw_line(Vector2(i * 44 + 44, 3), Vector2(i * 44 + 44, h), Color("6b4026"), 2.5)
 				_grass(c, rng, w, 9)
 			else:
-				var pts := PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w + 4, 60), Vector2(w - 70, h * 0.55), Vector2(w * 0.72, h * 0.8), Vector2(w * 0.5, h), Vector2(w * 0.27, h * 0.78), Vector2(70, h * 0.52), Vector2(-4, 60)])
+				var pts := PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w + 4, 60), Vector2(w - 2, h * 0.9), Vector2(w * 0.76, h * 1.08), Vector2(w * 0.5, h * 1.22), Vector2(w * 0.23, h * 1.06), Vector2(2, h * 0.88), Vector2(-4, 60)])
 				c.draw_polygon(pts, PackedColorArray([Color("a3683f"), Color("a3683f"), Color("8f5736"), Color("6f4130"), Color("5a3329"), Color("4a2a26"), Color("5a3329"), Color("6f4130"), Color("8f5736")]))
 				for i in 26:
 					var x := rng.randf_range(60, w - 60)

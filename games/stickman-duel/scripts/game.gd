@@ -318,6 +318,8 @@ func _contacts() -> void:
 			f.hit_cd = 0.3 if f.whirl > 0.0 else 0.45
 			var dir := (v.normalized() * 0.45 + Vector2.from_angle(f.aim) * 0.7 + Vector2(0, -0.38)).normalized()
 			e.hurt(float(f.w["dmg"]) * m, dir * float(f.w["kb"]) * maxf(m, 0.5), p, n.y > 0.5)
+			if f.w["id"] == "scythe":
+				f.heal(float(f.w["dmg"]) * m * 0.2)
 			break
 
 
@@ -393,8 +395,8 @@ func on_hit(f: Fighter, dmg: float, kb: Vector2, at: Vector2, head: bool) -> voi
 	fx.flash(at, 12 + dmg * 1.1, Color(2.4, 2.3, 2.0), 0.1)
 	if dmg >= 3.0:
 		fx.word(at + Vector2(0, -26), str(roundi(dmg)) + (" 머리!" if head else ""), Color("ffe15a") if head else Color.WHITE, 20 + minf(dmg, 30) * 0.6)
-	sfx.play("heavy" if big else "hit", -3.0)
-	shake(3 + dmg * 0.35)
+	sfx.play("heavy" if big else "hit", -3.0 if dmg >= 3.0 else -10.0)
+	shake(3 + dmg * 0.35 if dmg >= 3.0 else 1.5)
 	if dmg > 8.0:
 		stop = maxf(stop, minf(0.1, dmg * 0.003))
 

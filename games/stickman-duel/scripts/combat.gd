@@ -24,6 +24,11 @@ class Hole:
 	var t := 2.3
 	var who: Fighter
 
+class Cloud:
+	var p := Vector2.ZERO
+	var t := 2.4
+	var who: Fighter
+
 class Beam:
 	var who: Fighter
 	var t := 0.75
@@ -35,6 +40,7 @@ var game: Game
 var shots: Array[Shot] = []
 var holes: Array[Hole] = []
 var beams: Array[Beam] = []
+var clouds: Array[Cloud] = []
 var later: Array = []
 var time := 0.0
 
@@ -43,6 +49,7 @@ func clear() -> void:
 	shots.clear()
 	holes.clear()
 	beams.clear()
+	clouds.clear()
 	later.clear()
 
 
@@ -70,7 +77,7 @@ func attack(f: Fighter) -> void:
 	var fx := game.fx
 	var sfx := game.sfx
 	match f.w["id"]:
-		"sword", "hammer", "spear", "flail", "saber", "bat":
+		"sword", "hammer", "spear", "flail", "saber", "bat", "scythe", "glove":
 			f.start_swing()
 			if f.grounded or f.w["kind"] == "thrust":
 				f.push(Vector2(d.x * 130, 0))
@@ -135,6 +142,20 @@ func attack(f: Fighter) -> void:
 			s.life = 2.0
 			f.recoil = 0.2
 			sfx.play("warp", -6.0)
+		"flame":
+			var s := shoot(f, "flame", f.aim + randf_range(-0.13, 0.13), randf_range(640, 780))
+			s.life = 0.42
+			s.r = 13
+			f.recoil = 0.12
+			if randf() < 0.45:
+				sfx.play("fire", -9.0)
+		"minigun":
+			_bullet(f, 0.06)
+			f.push(-d * 22)
+		"poison":
+			_flask(f, f.aim, 760)
+			f.recoil = 0.5
+			sfx.play("swing")
 
 
 func special(f: Fighter) -> void:
@@ -263,6 +284,81 @@ func special(f: Fighter) -> void:
 			h.p = f.pos[Fighter.NECK] + d * clampf(f.pos[Fighter.NECK].distance_to(e.pos[Fighter.NECK]), 130, 330)
 			holes.append(h)
 			sfx.play("hole", 3.0)
+		"scythe":
+			f.start_swing(1.2)
+			var s := shoot(f, "reap", f.aim, 820, 20)
+			s.p = f.pos[Fighter.NECK] + d * 40
+			s.r = 26
+			s.life = 0.9
+			s.kb = 560
+			sfx.play("warp", -3.0)
+		"glove":
+			f.start_swing()
+			var s := shoot(f, "fist", f.aim, 1300, 25)
+			s.r = 15
+			s.life = 0.6
+			s.kb = 1050
+			s.boss = true
+			f.armed = false
+			f.push(-d * 200)
+			sfx.play("shot")
+		"flame":
+			var dir := signf(d.x) if d.x != 0.0 else f.face
+			var from := f.pos[Fighter.HIP]
+			for i in 6:
+				after(0.12 + i * 0.1, func() -> void: _pillar(f, from.x + dir * (70 + i * 75), from.y))
+		"minigun":
+			for i in 26:
+				after(i * 0.04, func() -> void:
+					if f.can_act():
+						_bullet(f, 0.1)
+						game.shake(3))
+		"poison":
+			for i in 4:
+				_flask(f, f.aim + (i - 1.5) * 0.22, 640 + i * 90)
+			sfx.play("swing")
+
+
+func _bullet(f: Fighter, spread: float) -> void:
+	var s := shoot(f, "pellet", f.aim + randf_range(-spread, spread), 1350)
+	s.life = 0.45
+	s.r = 3.5
+	f.recoil = 0.15
+	game.fx.flash(f.muzzle(), 13, Color(2.6, 1.8, 0.7), 0.05)
+	game.sfx.play("gun", -8.0)
+
+
+func _flask(f: Fighter, ang: float, spd: float) -> void:
+	var s := shoot(f, "flask", ang, spd)
+	s.g = 1500
+	s.r = 12
+	s.life = 2.5
+
+
+func _spill(s: Shot) -> void:
+	var o := Cloud.new()
+	o.p = s.p + Vector2(0, -22)
+	o.who = s.who
+	clouds.append(o)
+	game.fx.chips(s.p, 8, Color("d9f2e4"))
+	game.fx.puff(s.p, 8, Color("9be84a"))
+	game.sfx.play("glass")
+
+
+func _pillar(f: Fighter, x: float, y0: float) -> void:
+	var y := game.arena.top_below(x, y0)
+	if y > 9000.0:
+		return
+	var e := f.foe
+	for i in 9:
+		game.fx.flame(Vector2(x + randf_range(-16, 16), y - 6), Vector2(randf_range(-30, 30), randf_range(-520, -160)), randf_range(14, 24))
+	game.fx.flash(Vector2(x, y - 30), 48, Color(2.6, 1.3, 0.4))
+	game.sfx.play("fire", 2.0)
+	game.shake(4)
+	var q := e.pos[Fighter.HIP]
+	if e.alive and absf(q.x - x) < 48 and q.y < y + 10 and q.y > y - 190:
+		e.burn = 1.6
+		e.hurt(13, Vector2(0, -560), q)
 
 
 func _pellets(f: Fighter, n: int, spread: float, k: float) -> void:
@@ -336,6 +432,15 @@ func step(h: float) -> void:
 			if e.alive and d.length() < 130:
 				e.hurt(9, -d.normalized() * 620 + Vector2(0, -200), e.pos[Fighter.NECK])
 			holes.remove_at(i)
+	for i in range(clouds.size() - 1, -1, -1):
+		var o := clouds[i]
+		o.t -= h
+		var e := o.who.foe
+		if minf(o.p.distance_to(e.pos[Fighter.NECK]), o.p.distance_to(e.pos[Fighter.HIP])) < 88:
+			e.slow = maxf(e.slow, 0.15)
+			e.drain(11.0 * h)
+		if o.t <= 0.0:
+			clouds.remove_at(i)
 	for i in range(beams.size() - 1, -1, -1):
 		var b := beams[i]
 		b.t -= h
@@ -366,6 +471,8 @@ func _step_shot(s: Shot, h: float) -> bool:
 	if s.age > s.life:
 		if s.kind == "bomb" or s.kind == "rocket":
 			explode(s.p, f, s.dmg, s.kb, 115 if s.kind == "bomb" else 95)
+		elif s.kind == "flask":
+			_spill(s)
 		if s.boss:
 			f.armed = true
 		return true
@@ -391,7 +498,7 @@ func _step_shot(s: Shot, h: float) -> bool:
 	s.p += s.v * h
 
 	# 휘두르는 무기로 튕겨내기 (광선검은 들고만 있어도 튕김)
-	if e.alive and e.armed and e.clash_cd <= 0.0 and e.w["kind"] != "ranged" and s.kind not in ["hook", "boom", "spear"]:
+	if e.alive and e.armed and e.clash_cd <= 0.0 and e.w["kind"] != "ranged" and s.kind not in ["hook", "boom", "spear", "flame", "fist"]:
 		var saber: bool = e.w["id"] == "saber" and e.can_act()
 		if e.swinging() or saber:
 			var q := Geometry2D.get_closest_point_to_segment(s.p, e.pos[Fighter.HR], e.pos[Fighter.TIP])
@@ -429,6 +536,16 @@ func _step_shot(s: Shot, h: float) -> bool:
 				game.fx.sparks(s.p, -s.v.normalized(), 8, Color(2, 1.8, 1.2))
 				f.push((s.p - f.pos[Fighter.NECK]).normalized() * 620 + Vector2(0, -220))
 				return true
+			"flask":
+				_spill(s)
+				return true
+			"flame":
+				return true
+			"fist":
+				game.fx.sparks(s.p, -s.v.normalized(), 14, Color(2.4, 1.6, 0.8))
+				game.sfx.play("heavy", -4.0)
+				after(0.2, func() -> void: f.armed = true)
+				return true
 			"arrow", "spear":
 				s.stuck = true
 				s.life = minf(s.life, s.age + 0.9)
@@ -463,6 +580,18 @@ func _land(s: Shot, e: Fighter, head: bool) -> bool:
 			s.hit_t = 0.35
 			e.hurt(s.dmg, kb, s.p, head)
 			return false
+		"flame":
+			# 불은 조용히 깎고, 맞은 뒤에도 잠깐 탑니다
+			e.burn = maxf(e.burn, 1.2)
+			e.push(d * s.kb)
+			e.drain(s.dmg)
+			return true
+		"flask":
+			e.hurt(s.dmg, kb, s.p, head)
+			_spill(s)
+			return true
+		"reap":
+			f.heal(12)
 		"shard":
 			e.slow = 1.3
 			game.fx.chips(s.p, 8, Color("c8f6ff"))
@@ -477,6 +606,14 @@ func _process(_d: float) -> void:
 
 
 func _draw() -> void:
+	for o in clouds:
+		var k := minf(1.0, minf(o.t * 2.0, (2.4 - o.t) * 5.0 + 0.1))
+		for i in 9:
+			var q := Vector2.from_angle(i * 2.4 + time * (0.5 if i % 2 == 0 else -0.4)) * (14.0 + i * 6.5) * k
+			draw_circle(o.p + q * Vector2(1.15, 0.7), (34.0 - i * 1.5) * k, Color(0.45, 0.85, 0.2, 0.17))
+		for i in 5:
+			var u := fposmod(time * 0.7 + i * 0.23, 1.0)
+			draw_circle(o.p + Vector2(sin(i * 2.1) * 55, 30 - u * 75), 4.0 * sin(u * PI) * k, Color(0.9, 1.7, 0.4, 0.8))
 	for o in holes:
 		var k := minf(1.0, minf(o.t * 3.0, (2.3 - o.t) * 4.0 + 0.05))
 		for i in 5:
@@ -534,6 +671,21 @@ func _draw() -> void:
 				draw_set_transform(s.p)
 				draw_circle(Vector2.ZERO, 25, Color(1.5, 0.7, 1.2, 0.18))
 				Weapons.boomerang(self, Vector2.ZERO, s.rot)
+			"flame":
+				var u := s.age / s.life
+				draw_circle(Vector2.ZERO, 8 + 18 * u, Color(2.0, 0.6 - 0.3 * u, 0.12, 0.55 * (1.0 - u * 0.8)))
+				draw_circle(Vector2.ZERO, (6 + 8 * u) * (1.0 - u * 0.6), Color(2.6, 1.7, 0.5, 0.9 * (1.0 - u)))
+			"fist":
+				draw_colored_polygon(PackedVector2Array([Vector2(-18, -7), Vector2(-46 - randf() * 18, 0), Vector2(-18, 7)]), Color(2.6, 1.3, 0.4))
+				draw_set_transform(s.p, d.angle(), Vector2(1.25, 1.25 * (1.0 if d.x >= 0.0 else -1.0)))
+				Weapons.glove(self, Vector2(-4, 0))
+			"flask":
+				draw_set_transform(s.p, s.age * 8.0)
+				Weapons.flask(self, Vector2.ZERO, time)
+			"reap":
+				var fade := clampf((s.life - s.age) * 5.0, 0.0, 1.0)
+				for k in 3:
+					draw_arc(Vector2(-26 - k * 13, 0), 40 - k * 4, -1.15, 1.15, 22, Color(2.0, 0.55, 0.95, (0.95 - k * 0.32) * fade), 11 - k * 3)
 			"orb":
 				draw_circle(Vector2.ZERO, 24, Color(1.0, 0.5, 2.0, 0.25))
 				draw_arc(Vector2.ZERO, 16, time * 9, time * 9 + 4.5, 20, Color(1.8, 1.0, 2.8), 4)

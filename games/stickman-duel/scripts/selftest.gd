@@ -11,7 +11,9 @@ var lose := [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]
 
 func _ready() -> void:
 	game.testing = true
-	if "--drift" in OS.get_cmdline_user_args():
+	if "--wall" in OS.get_cmdline_user_args():
+		_wall()
+	elif "--drift" in OS.get_cmdline_user_args():
 		_drift()
 	elif shots:
 		_shots()
@@ -109,11 +111,11 @@ func _shots() -> void:
 		game.step()
 	game._camera(0, true)
 	await _snap("1_roll")
-	var pairs := [["sword", "hammer"], ["rocket", "flail"], ["laser", "ice"], ["hole", "zap"], ["hook", "shotgun"]]
-	for m in 5:
+	var pairs := [["sword", "hammer"], ["rocket", "flail"], ["laser", "ice"], ["hole", "zap"], ["hook", "shotgun"], ["scythe", "glove"], ["flame", "minigun"], ["poison", "scythe"], ["glove", "flame"], ["minigun", "poison"]]
+	for m in pairs.size():
 		game.state = Game.S.FIGHT
 		game.weapon = [Weapons.index_of(pairs[m][0]), Weapons.index_of(pairs[m][1])]
-		game._setup_round(m)
+		game._setup_round(m % 5)
 		game.brains = [Ai.new(game.fighters[0], 2), Ai.new(game.fighters[1], 2)]
 		for q in 2:
 			for i in 200 + q * 130:
@@ -135,6 +137,36 @@ func _shots() -> void:
 	game._camera(0, true)
 	game.hud.refresh()
 	await _snap("8_result")
+	get_tree().quit()
+
+
+## 벽에 기댔을 때 미끄러지는 속도, 벽 점프로 절벽 위까지 올라오는지 확인
+func _wall() -> void:
+	game.sfx.muted = true
+	for map in Arena.MAPS.size():
+		for side: int in [1, -1]:
+			game.weapon = [0, 0]
+			game._setup_round(map)
+			game.state = Game.S.FIGHT
+			game.brains = [null, null]
+			var f := game.fighters[0]
+			var r: Rect2 = game.arena.plats[0].rect
+			var x := r.position.x - 16 if side == 1 else r.end.x + 16
+			f.teleport(Vector2(x, r.position.y + 20 + minf(130, r.size.y * 0.35)) - f.pos[Fighter.HIP])
+			f.jumps = 0
+			f.ix = side
+			for i in 26:
+				game.step()
+			var slide := f.vel(Fighter.HIP).y
+			var lean := f.leaning
+			var n := 0
+			for i in 600:
+				f.up = f.wall != 0 and not f._up_was and f.vel(Fighter.HIP).y > 0.0
+				n += int(f.up)
+				game.step()
+				if f.grounded or not f.alive:
+					break
+			print("맵%d 방향%d: 기댐 %s, 미끄럼 %d, 벽점프 %d번, 위로 올라옴 %s, 체력 %d" % [map, side, lean, slide, n, f.grounded, f.hp])
 	get_tree().quit()
 
 

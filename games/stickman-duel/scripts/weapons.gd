@@ -21,6 +21,11 @@ const DATA: Array[Dictionary] = [
 	{"id": "hook", "name": "갈고리", "kind": "ranged", "len": 34.0, "dmg": 14.0, "kb": 700.0, "cd": 0.85, "dur": 0.2, "sp": "로켓 돌진", "sp_cd": 3.8, "rng": 380.0, "col": Color("9db8d8")},
 	{"id": "boom", "name": "부메랑", "kind": "ranged", "len": 34.0, "dmg": 17.0, "kb": 400.0, "cd": 0.5, "dur": 0.2, "sp": "부메랑 세 개", "sp_cd": 5.0, "rng": 400.0, "col": Color("ff9ad0")},
 	{"id": "hole", "name": "블랙홀 지팡이", "kind": "ranged", "len": 70.0, "dmg": 9.0, "kb": 300.0, "cd": 0.9, "dur": 0.2, "sp": "블랙홀", "sp_cd": 7.0, "rng": 420.0, "col": Color("b27bff")},
+	{"id": "scythe", "name": "사신의 낫", "kind": "melee", "len": 90.0, "dmg": 21.0, "kb": 420.0, "cd": 0.56, "dur": 0.28, "sp": "영혼 수확", "sp_cd": 5.0, "rng": 122.0, "col": Color("ff6f91")},
+	{"id": "glove", "name": "권투 글러브", "kind": "thrust", "len": 22.0, "dmg": 13.0, "kb": 400.0, "cd": 0.26, "dur": 0.17, "sp": "로켓 펀치", "sp_cd": 4.0, "rng": 88.0, "col": Color("ff5a4a")},
+	{"id": "flame", "name": "화염방사기", "kind": "ranged", "len": 54.0, "dmg": 1.5, "kb": 26.0, "cd": 0.06, "dur": 0.2, "sp": "불기둥", "sp_cd": 5.5, "rng": 230.0, "col": Color("ff8a3c")},
+	{"id": "minigun", "name": "기관총", "kind": "ranged", "len": 60.0, "dmg": 2.0, "kb": 60.0, "cd": 0.09, "dur": 0.2, "sp": "총알 폭풍", "sp_cd": 6.0, "rng": 420.0, "col": Color("d6dc7a")},
+	{"id": "poison", "name": "독병", "kind": "ranged", "len": 14.0, "dmg": 10.0, "kb": 260.0, "cd": 0.95, "dur": 0.25, "sp": "독안개", "sp_cd": 6.5, "rng": 380.0, "col": Color("9be84a")},
 ]
 
 const INK := Color("1c1c2e")
@@ -165,6 +170,57 @@ static func paint(c: CanvasItem, id: String, t: float) -> void:
 			c.draw_arc(Vector2(68, 0), 14, t * 5.0, t * 5.0 + 4.6, 20, Color(1.5, 0.8, 2.6), 4)
 			c.draw_circle(Vector2(68, 0), 9, Color("0b0614"))
 			c.draw_arc(Vector2(68, 0), 9, 0, TAU, 20, Color(1.6, 1.0, 2.4), 1.6)
+
+		"scythe":
+			_ln(c, -30, 0, 88, 0, INK, 8)
+			_ln(c, -30, 0, 88, 0, Color("4b3a5c"), 5)
+			c.draw_line(Vector2(-28, -1.4), Vector2(84, -1.4), Color("7d6796"), 1.5)
+			_ln(c, 4, 0, 14, 0, Color("ff6f91"), 6)
+			_pg(c, _v([78, -5, 92, -7, 98, 8, 95, 26, 84, 43, 66, 54, 76, 38, 81, 22, 79, 6]), STEEL)
+			c.draw_polyline(_v([96, 8, 93, 25, 83, 41, 68, 52]), Color(1.9, 0.6, 0.9), 2.5)
+			c.draw_circle(Vector2(86, 0), 6, INK)
+			c.draw_circle(Vector2(86, 0), 3.8, GOLD)
+		"glove":
+			glove(c, Vector2(10, 0))
+		"flame":
+			_pg(c, _v([-30, 4, -8, 4, -8, 20, -30, 20]), Color("d8483a"))
+			c.draw_line(Vector2(-27, 8), Vector2(-11, 8), Color("ff9a86"), 3)
+			_pg(c, _v([-14, -7, 26, -7, 26, 5, -14, 5]), Color("59627a"))
+			_pg(c, _v([-2, 5, 6, 5, 4, 17, -5, 17]), WOOD_D)
+			_ln(c, 26, -1, 44, -1, INK, 9)
+			_ln(c, 26, -1, 44, -1, STEEL_D, 5.5)
+			_pg(c, _v([42, -7, 54, -9, 54, 7, 42, 5]), GOLD)
+			c.draw_circle(Vector2(57, -1), 4.5 + 1.5 * sin(t * 40.0), Color(2.6, 1.3, 0.4))
+		"minigun":
+			_pg(c, _v([-24, -8, 14, -10, 14, 9, -24, 7]), Color("59627a"))
+			_pg(c, _v([-14, 7, 4, 8, 4, 22, -14, 22]), Color("6f8a52"))
+			c.draw_line(Vector2(-22, -5), Vector2(12, -7), Color("a5b0c8"), 2)
+			for i in 3:
+				var y := sin(t * 9.0 + TAU * i / 3.0) * 5.5
+				_ln(c, 14, y, 58, y, INK, 5.5)
+				_ln(c, 14, y, 58, y, STEEL_D, 3.2)
+			_pg(c, _v([44, -9, 50, -9, 50, 9, 44, 9]), GOLD, 2.0)
+		"poison":
+			flask(c, Vector2(12, 0), t)
+
+
+static func glove(c: CanvasItem, at: Vector2) -> void:
+	_pg(c, PackedVector2Array([at + Vector2(-14, -9), at + Vector2(-4, -9), at + Vector2(-4, 9), at + Vector2(-14, 9)]), Color("fff1dc"))
+	c.draw_circle(at + Vector2(6, 0), 15.5, INK)
+	c.draw_circle(at + Vector2(6, 0), 13, Color("e8433f"))
+	c.draw_circle(at + Vector2(1, 8), 7.5, INK)
+	c.draw_circle(at + Vector2(1, 8), 5.2, Color("c22f38"))
+	c.draw_circle(at + Vector2(9, -5), 4, Color("ff9a8a"))
+
+
+static func flask(c: CanvasItem, at: Vector2, t: float) -> void:
+	_pg(c, PackedVector2Array([at + Vector2(-4, -20), at + Vector2(4, -20), at + Vector2(4, -8), at + Vector2(-4, -8)]), Color("d9f2e4"), 2.0)
+	_ln(c, at.x - 3, at.y - 21, at.x + 3, at.y - 21, WOOD, 6)
+	c.draw_circle(at, 14, INK)
+	c.draw_circle(at, 11.5, Color("d9f2e4"))
+	c.draw_circle(at + Vector2(0, 1.5), 9.5, Color(0.6, 1.4, 0.25))
+	c.draw_circle(at + Vector2(3, 2 + 3 * sin(t * 5.0)), 2.2, Color(0.95, 1.7, 0.6))
+	c.draw_circle(at + Vector2(-5, -4), 2.6, Color.WHITE)
 
 
 static func _staff(c: CanvasItem, col: Color) -> void:

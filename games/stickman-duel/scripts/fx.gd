@@ -48,6 +48,10 @@ func puff(p: Vector2, n: int, col: Color) -> void:
 		_add(1, p + Vector2(randf_range(-12, 12), randf_range(-4, 4)), Vector2(randf_range(-90, 90), randf_range(-50, 5)), randf_range(6, 13), randf_range(0.3, 0.6), Color(col, 0.75))
 
 
+func flame(p: Vector2, v: Vector2, r: float) -> void:
+	_add(1, p, v, r, randf_range(0.25, 0.5), Color(2.3, randf_range(0.6, 1.3), 0.2, 0.8))
+
+
 func ring(p: Vector2, r: float, col: Color, life := 0.35) -> void:
 	_add(2, p, Vector2.ZERO, r, life, col)
 
