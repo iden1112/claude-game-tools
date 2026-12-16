@@ -1,0 +1,541 @@
+class_name Combat
+extends Node2D
+## 무기별 공격과 필살기, 투사체, 폭발, 블랙홀, 광선
+
+class Shot:
+	var kind := ""
+	var p := Vector2.ZERO
+	var v := Vector2.ZERO
+	var r := 5.0
+	var who: Fighter
+	var dmg := 10.0
+	var kb := 300.0
+	var life := 2.0
+	var age := 0.0
+	var g := 0.0
+	var home := 0.0
+	var hit_t := 0.0
+	var stuck := false
+	var rot := 0.0
+	var boss := false  # 던진 본체(돌아오면 다시 무장)
+
+class Hole:
+	var p := Vector2.ZERO
+	var t := 2.3
+	var who: Fighter
+
+class Beam:
+	var who: Fighter
+	var t := 0.75
+	var tick := 0.0
+	var a := Vector2.ZERO
+	var b := Vector2.ZERO
+
+var game: Game
+var shots: Array[Shot] = []
+var holes: Array[Hole] = []
+var beams: Array[Beam] = []
+var later: Array = []
+var time := 0.0
+
+
+func clear() -> void:
+	shots.clear()
+	holes.clear()
+	beams.clear()
+	later.clear()
+
+
+func after(t: float, f: Callable) -> void:
+	later.append([t, f])
+
+
+func shoot(f: Fighter, kind: String, ang: float, spd: float, dmg := -1.0) -> Shot:
+	var s := Shot.new()
+	s.kind = kind
+	s.who = f
+	s.p = f.muzzle()
+	# 총구가 벽 속이면 몸 앞에서 발사
+	if game.arena.solid_at(s.p):
+		s.p = f.pos[Fighter.NECK]
+	s.v = Vector2.from_angle(ang) * spd
+	s.dmg = f.w["dmg"] if dmg < 0.0 else dmg
+	s.kb = f.w["kb"]
+	shots.append(s)
+	return s
+
+
+func attack(f: Fighter) -> void:
+	var d := Vector2.from_angle(f.aim)
+	var fx := game.fx
+	var sfx := game.sfx
+	match f.w["id"]:
+		"sword", "hammer", "spear", "flail", "saber", "bat":
+			f.start_swing()
+			if f.grounded or f.w["kind"] == "thrust":
+				f.push(Vector2(d.x * 130, 0))
+			sfx.play("swing", -4.0 if f.w["id"] != "hammer" else 0.0)
+		"bow":
+			var s := shoot(f, "arrow", f.aim, 1200)
+			s.g = 500
+			s.life = 3.0
+			f.recoil = 0.2
+			sfx.play("bow")
+		"shotgun":
+			_pellets(f, 7, 0.15, 1.0)
+			f.push(-d * 230)
+		"rocket":
+			var s := shoot(f, "rocket", f.aim, 720)
+			s.r = 9
+			f.recoil = 0.5
+			f.push(-d * 190)
+			fx.puff(f.pos[Fighter.HR] - d * 40, 8, Color("cfcfd8"))
+			sfx.play("shot")
+		"laser":
+			var s := shoot(f, "bolt", f.aim, 1650)
+			s.life = 1.0
+			f.recoil = 0.15
+			sfx.play("laser", -5.0)
+		"bomb":
+			_bomb(f, f.aim, 760)
+			f.recoil = 0.5
+			sfx.play("swing")
+		"ice":
+			var s := shoot(f, "shard", f.aim, 980)
+			s.life = 1.2
+			f.recoil = 0.2
+			sfx.play("ice", -5.0)
+		"zap":
+			f.recoil = 0.2
+			sfx.play("zap", -2.0)
+			var m := f.muzzle()
+			var e := f.foe
+			if e.alive and m.distance_to(e.pos[Fighter.NECK]) < 350.0:
+				fx.bolt(m, e.pos[Fighter.NECK], f.w["col"])
+				e.hurt(f.w["dmg"], (d + Vector2(0, -0.4)) * float(f.w["kb"]), e.pos[Fighter.NECK])
+			else:
+				fx.bolt(m, m + d.rotated(randf_range(-0.2, 0.2)) * 260, f.w["col"], 3.5)
+		"hook":
+			var s := shoot(f, "hook", f.aim, 1500)
+			s.life = 0.32
+			s.r = 9
+			f.recoil = 0.35
+			sfx.play("bow")
+		"boom":
+			var s := shoot(f, "boom", f.aim, 980)
+			s.r = 13
+			s.boss = true
+			s.life = 3.0
+			f.armed = false
+			sfx.play("swing")
+		"hole":
+			var s := shoot(f, "orb", f.aim, 560)
+			s.r = 12
+			s.home = 1.8
+			s.life = 2.0
+			f.recoil = 0.2
+			sfx.play("warp", -6.0)
+
+
+func special(f: Fighter) -> void:
+	var d := Vector2.from_angle(f.aim)
+	var e := f.foe
+	var fx := game.fx
+	var sfx := game.sfx
+	fx.word(f.pos[Fighter.HEAD] + Vector2(0, -34), f.w["sp"], f.w["col"], 24)
+	fx.ring(f.pos[Fighter.NECK], 70, Weapons.glow(f.w["col"], 1.5), 0.3)
+	match f.w["id"]:
+		"sword":
+			f.dash = 0.22
+			f.dash_v = d * 1250
+			f.start_swing(1.5)
+			f.sw = 0.2
+			sfx.play("dash")
+		"hammer":
+			if f.grounded:
+				f.jump_lock = 0.2
+				f.set_vy(-640)
+			f.sw = -1.0
+			after(0.26, func() -> void:
+				if f.can_act():
+					f.slam = true
+					f.start_swing(1.2)
+					f.set_vy(1500))
+			sfx.play("jump")
+		"spear":
+			var s := shoot(f, "spear", f.aim - f.face * 0.04, 1450, 24)
+			s.g = 260
+			s.boss = true
+			s.kb = 820
+			s.r = 8
+			s.life = 1.3
+			f.armed = false
+			sfx.play("swing")
+		"flail":
+			f.whirl = 1.35
+			f.whirl_a = f.aim
+			sfx.play("dash")
+		"saber":
+			if e.alive:
+				var to := e.pos[Fighter.HIP] + Vector2(signf(e.pos[0].x - f.pos[0].x) * 62, -8)
+				if game.arena.top_below(to.x, to.y - 40) > 9000.0 or game.arena.solid_at(to):
+					to.x = e.pos[Fighter.HIP].x - signf(e.pos[0].x - f.pos[0].x) * 62
+				fx.puff(f.pos[Fighter.HIP], 12, Color("8dffc8"))
+				f.teleport(to - f.pos[Fighter.HIP])
+				f.face = signf(e.pos[0].x - f.pos[0].x)
+				f.aim = (e.pos[Fighter.NECK] - f.pos[Fighter.NECK]).angle()
+				f.trail.clear()
+				fx.ring(to, 80, Color(0.6, 2.0, 1.2))
+				f.start_swing(1.5)
+			sfx.play("warp")
+		"bat":
+			f.start_swing(2.1)
+			f.push(Vector2(d.x * 260, 0))
+			sfx.play("dash")
+		"bow":
+			for i in 8:
+				after(0.35 + i * 0.07, func() -> void:
+					var s := shoot(f, "arrow", PI * 0.5, 1150, 8)
+					s.p = Vector2(e.pos[Fighter.HIP].x + randf_range(-110, 110), e.pos[Fighter.HIP].y - 620)
+					s.g = 500)
+			sfx.play("bow")
+		"shotgun":
+			_pellets(f, 15, 0.22, 1.5)
+			f.push(-d * 620)
+			game.shake(9)
+		"rocket":
+			for i in 3:
+				after(i * 0.16, func() -> void:
+					if f.can_act():
+						var s := shoot(f, "rocket", f.aim - f.face * 0.5 + (i - 1) * 0.35, 520, 13)
+						s.home = 4.2
+						s.life = 2.6
+						s.r = 9
+						sfx.play("shot", -3.0))
+		"laser":
+			var b := Beam.new()
+			b.who = f
+			beams.append(b)
+			sfx.play("warp")
+		"bomb":
+			for i in 5:
+				after(i * 0.08, func() -> void:
+					if f.can_act():
+						_bomb(f, f.aim + randf_range(-0.35, 0.35), randf_range(560, 980), 15))
+			sfx.play("swing")
+		"ice":
+			var c := f.pos[Fighter.NECK]
+			fx.ring(c, 235, Color(0.9, 1.9, 2.4), 0.5)
+			fx.flash(c, 190, Color(0.7, 1.4, 1.8))
+			fx.chips(c, 22, Color("c8f6ff"))
+			sfx.play("ice", 3.0)
+			if e.alive and c.distance_to(e.pos[Fighter.NECK]) < 220:
+				e.hurt(12, (e.pos[Fighter.NECK] - c).normalized() * 160, e.pos[Fighter.NECK])
+				e.frozen = 1.25
+		"zap":
+			for i in 3:
+				var x := e.pos[Fighter.HIP].x + (i - 1) * 85.0 + e.vel(Fighter.HIP).x * 0.2
+				var y := minf(game.arena.top_below(x, e.pos[Fighter.HIP].y), e.pos[Fighter.HIP].y + 500)
+				after(i * 0.16, func() -> void: fx.ring(Vector2(x, y), 46, Color(2.2, 2.0, 0.7), 0.45))
+				after(0.45 + i * 0.16, func() -> void:
+					fx.bolt(Vector2(x + 40, y - 800), Vector2(x, y), Color("fff06a"), 10, 0.3)
+					fx.flash(Vector2(x, y), 60, Color(2.4, 2.2, 1.0))
+					fx.sparks(Vector2(x, y), Vector2.UP, 14, Color(2.4, 2.1, 0.8), 600)
+					sfx.play("zap")
+					game.shake(6)
+					if e.alive and absf(e.pos[Fighter.HIP].x - x) < 52 and e.pos[Fighter.HIP].y < y + 20:
+						e.hurt(17, Vector2(0, -560), e.pos[Fighter.HEAD]))
+		"hook":
+			f.dash = 0.3
+			f.dash_v = d * 1150
+			f.dash_dmg = 18
+			fx.puff(f.pos[Fighter.HIP], 12, Color("ffc08a"))
+			sfx.play("dash")
+		"boom":
+			for i in 3:
+				var s := shoot(f, "boom", f.aim + (i - 1) * 0.38, 900 + i * 60, 11)
+				s.r = 13
+				s.life = 3.0
+			sfx.play("swing")
+		"hole":
+			var h := Hole.new()
+			h.who = f
+			h.p = f.pos[Fighter.NECK] + d * clampf(f.pos[Fighter.NECK].distance_to(e.pos[Fighter.NECK]), 130, 330)
+			holes.append(h)
+			sfx.play("hole", 3.0)
+
+
+func _pellets(f: Fighter, n: int, spread: float, k: float) -> void:
+	for i in n:
+		var s := shoot(f, "pellet", f.aim + randf_range(-spread, spread), randf_range(1250, 1500))
+		s.life = 0.3 * k
+		s.r = 3.5
+	f.recoil = 0.8
+	game.fx.flash(f.muzzle(), 26, Color(2.6, 1.8, 0.7), 0.08)
+	game.fx.sparks(f.muzzle(), Vector2.from_angle(f.aim), 8, Color(2.4, 1.5, 0.5))
+	game.sfx.play("shot", 2.0)
+
+
+func _bomb(f: Fighter, ang: float, spd: float, dmg := -1.0) -> void:
+	var s := shoot(f, "bomb", ang, spd, dmg)
+	s.g = 1500
+	s.r = 12
+	s.life = 1.35
+
+
+func shockwave(f: Fighter, p: Vector2) -> void:
+	game.fx.ring(p, 260, Color(2.0, 1.3, 0.6), 0.45)
+	game.fx.chips(p, 26, game.arena.dust)
+	game.fx.puff(p + Vector2(-70, 0), 10, game.arena.dust)
+	game.fx.puff(p + Vector2(70, 0), 10, game.arena.dust)
+	game.sfx.play("boom")
+	game.shake(16)
+	var e := f.foe
+	var q := e.pos[Fighter.HIP]
+	if e.alive and absf(q.x - p.x) < 250 and absf(q.y - p.y) < 130:
+		e.hurt(24, Vector2(signf(q.x - p.x) * 420, -760), q)
+
+
+func explode(p: Vector2, who: Fighter, dmg: float, kb: float, r: float) -> void:
+	game.fx.boom(p, r, Color("ffb04a"))
+	game.sfx.play("boom")
+	game.shake(13)
+	for f in game.fighters:
+		var q := f.pos[Fighter.NECK].lerp(f.pos[Fighter.HIP], 0.5)
+		var dist := maxf(0.0, f.near(p).x)
+		if dist < r:
+			var k := 1.0 - dist / r * 0.6
+			var dir := ((q - p).normalized() + Vector2(0, -0.5)).normalized()
+			f.hurt(dmg * k * (1.0 if f != who else 0.4), dir * kb * k, q)
+
+
+func step(h: float) -> void:
+	time += h
+	for i in range(later.size() - 1, -1, -1):
+		later[i][0] -= h
+		if later[i][0] <= 0.0:
+			var f: Callable = later[i][1]
+			later.remove_at(i)
+			f.call()
+	for i in range(shots.size() - 1, -1, -1):
+		if _step_shot(shots[i], h):
+			shots.remove_at(i)
+	for i in range(holes.size() - 1, -1, -1):
+		var o := holes[i]
+		o.t -= h
+		var e := o.who.foe
+		var d := o.p - e.pos[Fighter.NECK]
+		if e.alive and d.length() < 360:
+			var k := 1.0 - d.length() / 400.0
+			e.push(d.normalized() * (3600.0 * k + 900.0) * h + Vector2(0, -900.0 * k * h))
+			if d.length() < 80 and e.hit_cd <= 0.0:
+				e.hit_cd = 0.22
+				e.hurt(4.0, Vector2.ZERO, e.pos[Fighter.NECK])
+		if o.t <= 0.0:
+			game.fx.ring(o.p, 130, Color(1.6, 0.9, 2.6))
+			if e.alive and d.length() < 130:
+				e.hurt(9, -d.normalized() * 620 + Vector2(0, -200), e.pos[Fighter.NECK])
+			holes.remove_at(i)
+	for i in range(beams.size() - 1, -1, -1):
+		var b := beams[i]
+		b.t -= h
+		b.tick -= h
+		var f := b.who
+		if b.t <= 0.0 or not f.can_act():
+			beams.remove_at(i)
+			continue
+		var d := (f.pos[Fighter.TIP] - f.pos[Fighter.HR]).normalized()
+		b.a = f.pos[Fighter.TIP]
+		b.b = b.a + d * 1300
+		if b.t < 0.55 and b.tick <= 0.0:
+			b.tick = 0.09
+			game.shake(3)
+			game.sfx.play("laser", -9.0)
+			var e := f.foe
+			var n := Geometry2D.get_closest_point_to_segment(e.pos[Fighter.NECK], b.a, b.b)
+			var n2 := Geometry2D.get_closest_point_to_segment(e.pos[Fighter.HIP], b.a, b.b)
+			if e.alive and (e.near(n).x < 14 or e.near(n2).x < 14):
+				e.hurt(5.0, d * 110, n)
+
+
+func _step_shot(s: Shot, h: float) -> bool:
+	s.age += h
+	s.hit_t -= h
+	var f := s.who
+	var e := f.foe
+	if s.age > s.life:
+		if s.kind == "bomb" or s.kind == "rocket":
+			explode(s.p, f, s.dmg, s.kb, 115 if s.kind == "bomb" else 95)
+		if s.boss:
+			f.armed = true
+		return true
+	if s.stuck:
+		return false
+	s.v.y += s.g * h
+	if s.home > 0.0 and e.alive and s.age > 0.12:
+		var want := (e.pos[Fighter.NECK] - s.p).angle()
+		s.v = Vector2.from_angle(rotate_toward(s.v.angle(), want, s.home * h)) * s.v.length()
+	if s.kind == "rocket":
+		s.v *= 1.0 + 0.5 * h
+		if randf() < 0.35:
+			game.fx.puff(s.p - s.v.normalized() * 22, 1, Color("d8d4dc"))
+	if s.kind == "boom":
+		s.rot += 24.0 * h
+		if s.age > 0.28:
+			var back := f.pos[Fighter.NECK] - s.p
+			s.v = s.v.move_toward(back.normalized() * 1100, 3900 * h)
+			if s.age > 0.5 and back.length() < 40:
+				if s.boss:
+					f.armed = true
+				return true
+	s.p += s.v * h
+
+	# 휘두르는 무기로 튕겨내기 (광선검은 들고만 있어도 튕김)
+	if e.alive and e.armed and e.clash_cd <= 0.0 and e.w["kind"] != "ranged" and s.kind not in ["hook", "boom", "spear"]:
+		var saber: bool = e.w["id"] == "saber" and e.can_act()
+		if e.swinging() or saber:
+			var q := Geometry2D.get_closest_point_to_segment(s.p, e.pos[Fighter.HR], e.pos[Fighter.TIP])
+			if q.distance_to(s.p) < s.r + (12.0 if saber else 9.0):
+				s.who = e
+				s.v = (-s.v).rotated(randf_range(-0.15, 0.15)) * 1.1
+				s.age = minf(s.age, s.life * 0.4)
+				s.home = 0.0
+				game.fx.sparks(s.p, Vector2.ZERO, 10, Color(2.2, 2.0, 1.0))
+				game.sfx.play("clang", -6.0)
+				return false
+
+	# 명중
+	if e.alive and s.hit_t <= 0.0:
+		var n := e.near(s.p)
+		if n.x < s.r + 2.0:
+			return _land(s, e, n.y > 0.5)
+
+	# 지형
+	var p := game.arena.solid_at(s.p)
+	if p and s.kind != "boom":
+		match s.kind:
+			"bomb":
+				var r := p.rect
+				if s.p.y - r.position.y < 24:
+					s.p.y = r.position.y - 1
+					s.v = Vector2(s.v.x * 0.6, -absf(s.v.y) * 0.45)
+				else:
+					s.v.x *= -0.5
+					s.p.x = r.position.x - 1 if s.p.x < r.get_center().x else r.end.x + 1
+			"rocket":
+				explode(s.p, f, s.dmg, s.kb, 95)
+				return true
+			"hook":
+				game.fx.sparks(s.p, -s.v.normalized(), 8, Color(2, 1.8, 1.2))
+				f.push((s.p - f.pos[Fighter.NECK]).normalized() * 620 + Vector2(0, -220))
+				return true
+			"arrow", "spear":
+				s.stuck = true
+				s.life = minf(s.life, s.age + 0.9)
+				game.fx.chips(s.p, 4, game.arena.dust)
+				game.sfx.play("hit", -14.0)
+			_:
+				game.fx.sparks(s.p, -s.v.normalized(), 6, Weapons.glow(f.w["col"], 1.4), 300)
+				return true
+	if s.p.x < -700 or s.p.x > 2300 or s.p.y > 1400:
+		if s.boss:
+			f.armed = true
+		return true
+	return false
+
+
+func _land(s: Shot, e: Fighter, head: bool) -> bool:
+	var f := s.who
+	var d := s.v.normalized()
+	var kb := (d + Vector2(0, -0.3)) * s.kb
+	match s.kind:
+		"rocket":
+			explode(s.p, f, s.dmg, s.kb, 95)
+			return true
+		"bomb":
+			explode(s.p, f, s.dmg, s.kb, 115)
+			return true
+		"hook":
+			game.fx.sparks(s.p, d, 10, Color(2, 1.8, 1.2))
+			e.hurt(s.dmg, (f.pos[Fighter.NECK] - s.p).normalized() * s.kb + Vector2(0, -230), s.p, head)
+			return true
+		"boom":
+			s.hit_t = 0.35
+			e.hurt(s.dmg, kb, s.p, head)
+			return false
+		"shard":
+			e.slow = 1.3
+			game.fx.chips(s.p, 8, Color("c8f6ff"))
+	e.hurt(s.dmg, kb, s.p, head)
+	if s.boss:
+		after(0.35, func() -> void: f.armed = true)
+	return true
+
+
+func _process(_d: float) -> void:
+	queue_redraw()
+
+
+func _draw() -> void:
+	for o in holes:
+		var k := minf(1.0, minf(o.t * 3.0, (2.3 - o.t) * 4.0 + 0.05))
+		for i in 5:
+			var r := (150.0 - i * 24.0) * k
+			draw_arc(o.p, maxf(1.0, r), time * (3.0 + i) + i, time * (3.0 + i) + i + 4.2, 40, Color(0.9 + i * 0.2, 0.5, 1.9 + i * 0.15, 0.25 + i * 0.14), 7 - i)
+		draw_circle(o.p, 46 * k, Color("07040f"))
+		draw_arc(o.p, 47 * k + 0.5, 0, TAU, 40, Color(2.2, 1.5, 3.0), 4)
+	for b in beams:
+		if b.a == b.b:
+			continue
+		if b.t > 0.55:
+			draw_line(b.a, b.b, Color(2.0, 0.5, 1.1, 0.5), 2)
+			draw_circle(b.a, 16 * (0.75 - b.t) / 0.2 + 2, Color(2.6, 1.0, 1.8))
+		else:
+			var w := 1.0 + 0.2 * sin(time * 80.0)
+			draw_line(b.a, b.b, Color(1.6, 0.3, 0.9, 0.35), 46 * w)
+			draw_line(b.a, b.b, Color(2.4, 0.6, 1.4), 24 * w)
+			draw_line(b.a, b.b, Color(2.8, 2.4, 2.7), 10 * w)
+			draw_circle(b.a, 24 * w, Color(2.8, 1.8, 2.3))
+	for s in shots:
+		var d := s.v.normalized()
+		if s.kind == "hook":
+			var a := s.who.muzzle()
+			draw_line(a, s.p, Weapons.INK, 5)
+			draw_line(a, s.p, Color("d9b98a"), 2.6)
+		draw_set_transform(s.p, d.angle())
+		match s.kind:
+			"arrow": Weapons.arrow(self, Vector2(-48, 0))
+			"spear":
+				draw_set_transform(s.p - d * 108, d.angle())
+				Weapons.paint(self, "spear", time)
+			"pellet":
+				draw_line(Vector2(-26, 0), Vector2.ZERO, Color(2.2, 1.3, 0.4, 0.7), 4)
+				draw_circle(Vector2.ZERO, 3.5, Color(2.6, 2.1, 1.0))
+			"bolt":
+				draw_line(Vector2(-38, 0), Vector2.ZERO, Color(2.2, 0.4, 1.1, 0.5), 12)
+				draw_line(Vector2(-34, 0), Vector2.ZERO, Color(2.8, 1.6, 2.2), 5)
+			"shard":
+				draw_colored_polygon(PackedVector2Array([Vector2(-24, 0), Vector2(0, -8), Vector2(18, 0), Vector2(0, 8)]), Color(0.9, 1.7, 2.0))
+				draw_colored_polygon(PackedVector2Array([Vector2(-18, 1), Vector2(16, 1), Vector2(0, 6)]), Color("6cc3e6"))
+			"rocket":
+				draw_colored_polygon(PackedVector2Array([Vector2(-22, -6), Vector2(-46 - randf() * 16, 0), Vector2(-22, 6)]), Color(2.6, 1.3, 0.4))
+				draw_rect(Rect2(-24, -8, 36, 16), Weapons.INK)
+				draw_rect(Rect2(-22, -6, 33, 12), Color("e9edf5"))
+				draw_colored_polygon(PackedVector2Array([Vector2(11, -8), Vector2(25, 0), Vector2(11, 8)]), Color("e8433f"))
+				draw_colored_polygon(PackedVector2Array([Vector2(-22, -6), Vector2(-30, -14), Vector2(-12, -6)]), Color("e8433f"))
+				draw_colored_polygon(PackedVector2Array([Vector2(-22, 6), Vector2(-30, 14), Vector2(-12, 6)]), Color("e8433f"))
+			"bomb":
+				draw_set_transform(s.p, s.age * 7.0)
+				Weapons.bomb(self, Vector2.ZERO, time)
+				if s.life - s.age < 0.45 and fmod(s.age, 0.12) < 0.06:
+					draw_circle(Vector2.ZERO, 11.5, Color(2.2, 0.7, 0.5))
+			"hook": Weapons.hook_head(self, Vector2(-8, 0))
+			"boom":
+				draw_set_transform(s.p)
+				draw_circle(Vector2.ZERO, 25, Color(1.5, 0.7, 1.2, 0.18))
+				Weapons.boomerang(self, Vector2.ZERO, s.rot)
+			"orb":
+				draw_circle(Vector2.ZERO, 24, Color(1.0, 0.5, 2.0, 0.25))
+				draw_arc(Vector2.ZERO, 16, time * 9, time * 9 + 4.5, 20, Color(1.8, 1.0, 2.8), 4)
+				draw_circle(Vector2.ZERO, 11, Color("0b0614"))
+	draw_set_transform(Vector2.ZERO)
