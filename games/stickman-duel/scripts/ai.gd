@@ -64,6 +64,9 @@ func think(h: float) -> void:
 					if s.who != f and s.p.distance_to(hip) < 260 and (hip - s.p).dot(s.v) > 0 and randf() < 0.3 * level:
 						jump_t = 0.1
 	f.ix = move
+	# 반격 자세인 카타나는 잘 안 때림
+	if e.counter > 0.0 and randf() < 0.4 * level:
+		fire = 0.0
 	f.atk = fire > 0.0
 	# 낭떠러지 처리
 	var floor_y := ar.top_below(hip.x, hip.y)
@@ -88,15 +91,20 @@ func think(h: float) -> void:
 	if f.up:
 		jump_cd = 0.38
 		jump_t = 0.0
+	# 혼란에 빠지면 쉬움 단계는 헤매고, 그 이상은 반대로 눌러 버팀
+	if f.confused > 0.0 and level > 0:
+		f.ix = -f.ix
 
 
 func _sp_range() -> float:
 	match me.w["id"]:
-		"sword", "hook", "katana": return 300.0
+		"sword", "hook": return 300.0
 		"hammer": return 230.0
-		"flail", "bat": return 135.0
+		"flail", "bat", "pan", "katana", "shield": return 140.0
 		"shotgun": return 260.0
-		"ice": return 200.0
-		"saber": return 700.0
-		"glove", "flame", "minigun", "scythe", "pan", "guitar", "shuriken", "bubble": return 420.0
+		"ice", "guitar", "yoyo": return 210.0
+		"megaphone": return 320.0
+		"fan", "trident", "chicken": return 380.0
+		"saber", "clock", "drill", "umbrella": return 700.0
+		"glove", "flame", "minigun", "scythe", "shuriken", "bubble", "magnet", "web": return 420.0
 	return 620.0

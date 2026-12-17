@@ -75,6 +75,18 @@ var wall_side := 0
 var wall_lock := 0.0   # 벽을 박찬 직후 좌우 입력을 잠깐 무시
 var leaning := false
 var burn := 0.0
+# 무기별 특수 상태
+var counter := 0.0   # 카타나 반격 자세
+var bonk := 0.0      # 프라이팬: 다음 한 방이 기절
+var confused := 0.0  # 좌우 조작 반대
+var invis := 0.0     # 은신
+var glide := 0.0     # 우산 활공
+var disarm := 0.0    # 무기 압수
+var timestop := 0.0  # 시간 정지
+var invuln := 0.0    # 무적
+var burrow := 0.0    # 땅속
+var feared := 0.0    # 겁먹고 도망
+var rooted := 0.0    # 거미줄에 묶임
 var phase := 0.0
 var time := 0.0
 var trail: Array[Vector2] = []
@@ -126,6 +138,10 @@ func teleport(d: Vector2) -> void:
 		old[i] += d
 
 
+func deflects() -> bool:
+	return alive and (whirl > 0.0 or (invuln > 0.0 and w["id"] == "shield"))
+
+
 func swinging() -> bool:
 	return whirl > 0.0 or (sw > 0.28) or (dash > 0.0 and w["kind"] == "melee")
 
@@ -135,7 +151,7 @@ func muzzle() -> Vector2:
 
 
 func can_act() -> bool:
-	return alive and stun <= 0.0 and frozen <= 0.0
+	return alive and stun <= 0.0 and frozen <= 0.0 and timestop <= 0.0 and burrow <= 0.0
 
 
 func _pull(i: int, t: Vector2, k: float) -> void:
@@ -148,7 +164,7 @@ func _pull(i: int, t: Vector2, k: float) -> void:
 func step() -> void:
 	time += H
 	var ar := game.arena
-	for n in ["stun", "slow", "frozen", "flash", "cd", "sp_cd", "hit_cd", "clash_cd", "lava_cd", "jump_lock", "whirl", "wall_t", "wall_lock", "burn"]:
+	for n in ["stun", "slow", "frozen", "flash", "cd", "sp_cd", "hit_cd", "clash_cd", "lava_cd", "jump_lock", "whirl", "wall_t", "wall_lock", "burn", "counter", "bonk", "confused", "invis", "glide", "disarm", "timestop", "invuln", "burrow", "feared", "rooted"]:
 		var v: float = get(n)
 		if v > 0.0:
 			set(n, maxf(0.0, v - H))
@@ -157,6 +173,10 @@ func step() -> void:
 		if randf() < 0.16:
 			game.fx.flame(pos[randi() % 7], Vector2(randf_range(-30, 30), randf_range(-150, -60)), randf_range(6, 11))
 	hp_lag = move_toward(hp_lag, hp, 40.0 * H)
+	# 시간 정지: 몸이 그대로 멈춤. 그동안 받은 힘은 풀릴 때 한꺼번에 적용
+	if timestop > 0.0 and alive:
+		old = pos.duplicate()
+		return
 	recoil = move_toward(recoil, 0.0, 5.0 * H)
 	var want := 0.0 if not alive else (0.05 if stun > 0.0 or frozen > 0.0 else 1.0)
 	muscle = want if want < muscle else move_toward(muscle, want, 4.5 * H)
@@ -240,13 +260,14 @@ func _find_wall(ar: Arena) -> void:
 	if wall != 0:
 		wall_side = wall
 		wall_t = 0.1
-		leaning = ix == wall and wall_lock <= 0.0
+		leaning = ix == wall and wall_lock <= 0.0 and confused <= 0.0
 
 
 func _control(ar: Arena) -> void:
 	var hip := pos[HIP]
 	var can := can_act()
-	if foe and foe.alive:
+	# 상대가 은신 중이면 조준이 따라가지 않음
+	if foe and foe.alive and foe.invis <= 0.0:
 		var d := foe.pos[NECK] - pos[NECK]
 		if absf(d.x) > 12.0:
 			face = signf(d.x)
@@ -258,7 +279,14 @@ func _control(ar: Arena) -> void:
 		if dash <= 0.0:
 			aim = rotate_toward(aim, a, 6.5 * H)
 	# 좌우 이동
-	var target := (ix if wall_lock <= 0.0 else -wall_side) * SPEED * (0.5 if slow > 0.0 else 1.0)
+	var mx := -ix if confused > 0.0 else ix
+	if rooted > 0.0:
+		mx = 0
+	if feared > 0.0 and foe:
+		mx = int(signf(pos[HIP].x - foe.pos[HIP].x))
+		if mx == 0 or (grounded and ar.top_below(pos[HIP].x + mx * 55.0, pos[HIP].y) > 9000.0):
+			mx = 0
+	var target := (mx if wall_lock <= 0.0 else -wall_side) * SPEED * (0.5 if slow > 0.0 else 1.0)
 	var acc := 0.09 if grounded else 0.035
 	if grounded and ar.slippery:
 		acc = 0.022
@@ -288,6 +316,7 @@ func _control(ar: Arena) -> void:
 	if grounded:
 		jumps = 2
 		air_t = 0.0
+		glide = 0.0
 		var top: float = plat.rect.position.y
 		var h := STAND * (0.62 if dn else 1.0)
 		var dy := (top - h - pos[HIP].y) * 0.22 * muscle
@@ -304,6 +333,9 @@ func _control(ar: Arena) -> void:
 		if dn and can:
 			for i in 12:
 				pos[i].y += 900.0 * H * H
+		elif glide > 0.0 and (pos[HIP].y - prev[HIP].y) / H > 110.0:
+			for i in 12:
+				prev[i].y = lerpf(prev[i].y, pos[i].y - 110.0 * H, 0.5)
 		elif leaning and (pos[HIP].y - prev[HIP].y) / H > WALL_SLIDE:
 			for i in 12:
 				prev[i].y = lerpf(prev[i].y, pos[i].y - WALL_SLIDE * H, 0.6)
@@ -311,8 +343,9 @@ func _control(ar: Arena) -> void:
 				game.fx.puff(pos[HIP] + Vector2(wall * 12, 30), 1, ar.dust)
 	# 벽 점프: 횟수를 쓰지 않고, 뒤이어 공중 점프도 한 번 할 수 있음
 	# 벽 쪽을 누른 채면 살짝만 튀어 같은 벽을 타고 오르고, 아니면 멀리 튐
-	if up and not _up_was and can and not grounded and wall_t > 0.0 and dash <= 0.0:
-		var climb := ix == wall_side
+	var jump_in := up and not _up_was and rooted <= 0.0
+	if jump_in and can and not grounded and wall_t > 0.0 and dash <= 0.0:
+		var climb := mx == wall_side
 		var out := WALL_PUSH * (0.55 if climb else 1.0)
 		for i in 12:
 			prev[i].x = pos[i].x + wall_side * out * H
@@ -325,7 +358,7 @@ func _control(ar: Arena) -> void:
 		game.sfx.play("jump", -5.0)
 		game.fx.puff(pos[HIP] + Vector2(wall_side * 14, 24), 9, ar.dust)
 	# 점프 (공중에서 한 번 더)
-	elif up and not _up_was and can and jumps > 0 and dash <= 0.0:
+	elif jump_in and can and jumps > 0 and dash <= 0.0:
 		jumps -= 1
 		jump_lock = 0.14
 		set_vy(-JUMP * (1.0 if grounded else 0.9))
@@ -339,7 +372,7 @@ func _control(ar: Arena) -> void:
 		if can:
 			game.combat.shockwave(self, Vector2(hip.x, plat.rect.position.y))
 	# 공격
-	if can and game.state != Game.S.ROLL:
+	if can and game.state != Game.S.ROLL and disarm <= 0.0 and feared <= 0.0 and counter <= 0.0:
 		if sp and sp_cd <= 0.0 and armed:
 			sp_cd = w["sp_cd"]
 			game.combat.special(self)
@@ -420,7 +453,7 @@ func _pose() -> void:
 	# 반대쪽 팔
 	if leaning:
 		_pull(HL, pos[NECK] + Vector2(wall * 14, -14), 0.35)
-	elif w["id"] in ["hammer", "bat", "spear", "shotgun", "rocket", "bow", "scythe", "flame", "minigun", "katana", "guitar", "fish", "sniper"]:
+	elif w["id"] in ["hammer", "bat", "spear", "shotgun", "rocket", "bow", "scythe", "flame", "minigun", "katana", "guitar", "fish", "sniper", "trident", "drill"]:
 		var grip := pos[HR] + (pos[TIP] - pos[HR]).normalized() * (16.0 if w["id"] != "bow" else -12.0)
 		_pull(HL, grip, 0.35)
 	else:
@@ -502,8 +535,22 @@ func near(p: Vector2) -> Vector2:
 
 
 func hurt(dmg: float, kb: Vector2, at: Vector2, head := false) -> void:
-	if not alive or game.state == Game.S.ROLL:
+	if not alive or game.state == Game.S.ROLL or burrow > 0.0:
 		return
+	if invuln > 0.0:
+		game.fx.sparks(at, Vector2.ZERO, 8, Color(2.2, 2.0, 1.0))
+		game.sfx.play("clang", -8.0)
+		return
+	if counter > 0.0:
+		counter = 0.0
+		game.combat.counter_strike(self)
+		return
+	# 방패: 앞에서 오는 공격은 크게 줄임
+	if w["id"] == "shield" and armed and disarm <= 0.0 and can_act() and kb.x * face < -1.0:
+		dmg *= 0.35
+		kb *= 0.6
+		game.fx.sparks(at, Vector2(face, 0), 8, Color(1.4, 1.8, 2.4))
+		game.sfx.play("clang", -6.0)
 	if head:
 		dmg *= 1.4
 	dmg = maxf(1.0, dmg * DAMAGE)
@@ -554,7 +601,18 @@ func die() -> void:
 func draw(c: CanvasItem) -> void:
 	var ink := Weapons.INK
 	var body := color
-	if flash > 0.0:
+	if burrow > 0.0:
+		return
+	if invis > 0.0 and alive:
+		# 은신: 아른거리는 윤곽만
+		var ghost := Color(1, 1, 1, 0.1 + 0.06 * sin(time * 20.0))
+		for b: Array in BONES:
+			c.draw_line(pos[b[0]], pos[b[1]], ghost, 3.0)
+		c.draw_arc(pos[HEAD], 14, 0, TAU, 16, ghost, 3.0)
+		return
+	if timestop > 0.0:
+		body = color.lerp(Color("9a9aa8"), 0.65)
+	elif flash > 0.0:
 		body = Color(2.2, 2.2, 2.2)
 	elif slow > 0.0 or frozen > 0.0:
 		body = color.lerp(Color("8fe9ff"), 0.22)
@@ -582,7 +640,7 @@ func draw(c: CanvasItem) -> void:
 	_limb(c, [HEAD, NECK], body, 8.0)
 	if w["id"] == "flail":
 		_draw_flail(c)
-	if armed:
+	if armed and disarm <= 0.0:
 		var d := (pos[TIP] - pos[HR]).normalized() if w["kind"] != "flail" else Vector2.from_angle(aim - face * 0.6)
 		c.draw_set_transform_matrix(Transform2D(d, Vector2(-d.y, d.x) * face, pos[HR]))
 		Weapons.paint(c, w["id"], time)
@@ -591,6 +649,7 @@ func draw(c: CanvasItem) -> void:
 	c.draw_circle(pos[HR], 7.0, ink)
 	c.draw_circle(pos[HR], 4.8, sc)
 	_draw_head(c, body, sc)
+	_draw_status(c)
 	if frozen > 0.0:
 		var mid := (pos[NECK] + pos[HIP]) * 0.5
 		var pts := PackedVector2Array()
@@ -600,6 +659,47 @@ func draw(c: CanvasItem) -> void:
 		pts.append(pts[0])
 		c.draw_polyline(pts, Color(1.2, 1.5, 1.6, 0.9), 3)
 		c.draw_line(mid + Vector2(-22, -40), mid + Vector2(-30, 8), Color(1, 1, 1, 0.8), 5)
+
+
+func _draw_status(c: CanvasItem) -> void:
+	if not alive:
+		return
+	var mid := (pos[NECK] + pos[HIP]) * 0.5
+	var top := pos[HEAD] + Vector2(0, -30)
+	if counter > 0.0:
+		var k := 0.6 + 0.4 * sin(time * 30.0)
+		c.draw_arc(mid, 62, 0, TAU, 32, Color(2.2, 1.6, 1.9, 0.5 * k), 4)
+	if invuln > 0.0 and w["id"] == "shield":
+		c.draw_arc(mid, 80, 0, TAU, 40, Color(1.2, 1.6, 2.4, 0.55), 6)
+		c.draw_circle(mid, 78, Color(0.5, 0.7, 1.2, 0.12))
+	if bonk > 0.0 and fmod(time, 0.2) < 0.1:
+		c.draw_circle(pos[TIP], 10, Color(2.4, 2.2, 1.2, 0.7))
+	if confused > 0.0:
+		for i in 3:
+			var q := top + Vector2.from_angle(time * 5.0 + TAU * i / 3.0) * Vector2(22, 7)
+			Weapons._pg(c, PackedVector2Array([q + Vector2(0, -7), q + Vector2(2, -2), q + Vector2(7, 0), q + Vector2(2, 2), q + Vector2(0, 7), q + Vector2(-2, 2), q + Vector2(-7, 0), q + Vector2(-2, -2)]), Color("ffe25a"), 1.5)
+	if feared > 0.0:
+		for s: float in [-1.0, 1.0]:
+			var q := pos[HEAD] + Vector2(s * 20, -6 + fmod(time * 60.0, 14.0))
+			c.draw_circle(q, 4, Color("8fd8ff"))
+	if timestop > 0.0:
+		c.draw_arc(mid, 70, -PI * 0.5, -PI * 0.5 + TAU * timestop / 1.6, 40, Color(2.0, 1.8, 1.2, 0.8), 5)
+		Weapons.gear(c, top, time)
+	if rooted > 0.0:
+		Weapons.web(c, mid, 58, minf(1.0, rooted * 2.0))
+	if disarm > 0.0:
+		c.draw_arc(pos[HR], 14, 0, TAU, 16, Color(2.2, 0.6, 0.5, 0.7), 3)
+		c.draw_line(pos[HR] + Vector2(-9, -9), pos[HR] + Vector2(9, 9), Color(2.2, 0.6, 0.5, 0.7), 3)
+	if glide > 0.0 and not grounded:
+		# 펼친 우산
+		var h := pos[HR] + Vector2(0, -70)
+		c.draw_line(pos[HR], h, Weapons.INK, 5)
+		var cp := PackedVector2Array()
+		for i in 13:
+			cp.append(h + Vector2.from_angle(PI + PI * i / 12.0) * Vector2(62, 34))
+		Weapons._pg(c, cp, Color("ff8cc6"), 3.0)
+		for i in 4:
+			c.draw_line(h, h + Vector2.from_angle(PI + PI * (i + 0.5) / 4.0) * Vector2(62, 34), Color("d9579b"), 2)
 
 
 func _limb(c: CanvasItem, ids: Array, col: Color, wd: float) -> void:

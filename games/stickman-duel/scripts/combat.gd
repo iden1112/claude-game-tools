@@ -36,6 +36,9 @@ class Beam:
 	var a := Vector2.ZERO
 	var b := Vector2.ZERO
 
+## 튕겨낼 수 없는 큰 필살기
+const BIG := ["orbit", "tornado", "tsunami", "bigbomb"]
+
 var game: Game
 var shots: Array[Shot] = []
 var holes: Array[Hole] = []
@@ -77,7 +80,7 @@ func attack(f: Fighter) -> void:
 	var fx := game.fx
 	var sfx := game.sfx
 	match f.w["id"]:
-		"sword", "hammer", "spear", "flail", "saber", "bat", "scythe", "glove", "katana", "pan", "guitar", "fish":
+		"sword", "hammer", "spear", "flail", "saber", "bat", "scythe", "glove", "katana", "pan", "guitar", "fish", "trident", "umbrella", "shield", "drill", "chicken":
 			f.start_swing()
 			if f.grounded or f.w["kind"] == "thrust":
 				f.push(Vector2(d.x * 130, 0))
@@ -117,7 +120,11 @@ func attack(f: Fighter) -> void:
 			sfx.play("zap", -2.0)
 			var m := f.muzzle()
 			var e := f.foe
-			if e.alive and m.distance_to(e.pos[Fighter.NECK]) < 350.0:
+			if e.deflects() and m.distance_to(e.pos[Fighter.NECK]) < 350.0:
+				fx.bolt(m, e.pos[Fighter.NECK], f.w["col"])
+				fx.sparks(e.pos[Fighter.NECK], Vector2.ZERO, 12, Color(2.2, 2.0, 1.0))
+				sfx.play("clang", -6.0)
+			elif e.alive and e.burrow <= 0.0 and m.distance_to(e.pos[Fighter.NECK]) < 350.0:
 				fx.bolt(m, e.pos[Fighter.NECK], f.w["col"])
 				e.hurt(f.w["dmg"], (d + Vector2(0, -0.4)) * float(f.w["kb"]), e.pos[Fighter.NECK])
 			else:
@@ -169,6 +176,49 @@ func attack(f: Fighter) -> void:
 			s.life = 1.7
 			f.recoil = 0.15
 			sfx.play("jump", -9.0)
+		"yoyo":
+			var s := shoot(f, "yoyo", f.aim, 1050)
+			s.r = 12
+			s.life = 1.0
+			sfx.play("swing", -6.0)
+		"magnet":
+			# 맞으면 끌려옴
+			var s := shoot(f, "pull", f.aim, 760)
+			s.r = 14
+			s.life = 0.55
+			f.recoil = 0.2
+			sfx.play("zap", -10.0)
+		"clock":
+			var s := shoot(f, "gear", f.aim, 860)
+			s.r = 10
+			s.life = 1.0
+			f.recoil = 0.2
+			sfx.play("tick", -4.0)
+		"fan":
+			var s := shoot(f, "gust", f.aim, 950)
+			s.r = 24
+			s.life = 0.42
+			f.recoil = 0.3
+			sfx.play("swing", -2.0)
+		"card":
+			var s := shoot(f, "card", f.aim, 1350)
+			s.r = 8
+			s.life = 0.8
+			f.recoil = 0.25
+			sfx.play("swing", -8.0)
+		"web":
+			var s := shoot(f, "web", f.aim, 980)
+			s.r = 9
+			s.g = 200
+			s.life = 0.9
+			f.recoil = 0.2
+			sfx.play("bow", -6.0)
+		"megaphone":
+			var s := shoot(f, "shout", f.aim, 820)
+			s.r = 16
+			s.life = 0.4
+			f.recoil = 0.25
+			sfx.play("zap", -6.0)
 
 
 func special(f: Fighter) -> void:
@@ -252,10 +302,12 @@ func special(f: Fighter) -> void:
 			beams.append(b)
 			sfx.play("warp")
 		"bomb":
-			for i in 5:
-				after(i * 0.08, func() -> void:
-					if f.can_act():
-						_bomb(f, f.aim + randf_range(-0.35, 0.35), randf_range(560, 980), 15))
+			# 하나뿐이지만 엄청 큰 폭탄
+			var s := shoot(f, "bigbomb", f.aim, 700, 30)
+			s.g = 1500
+			s.r = 22
+			s.kb = 1150
+			s.life = 1.7
 			sfx.play("swing")
 		"ice":
 			var c := f.pos[Fighter.NECK]
@@ -331,35 +383,32 @@ func special(f: Fighter) -> void:
 				_flask(f, f.aim + (i - 1.5) * 0.22, 640 + i * 90)
 			sfx.play("swing")
 		"katana":
-			f.dash = 0.2
-			f.dash_v = d * 1900
-			f.dash_dmg = 24
-			fx.flash(f.pos[Fighter.NECK], 46, Color(2.3, 2.0, 2.2))
-			fx.puff(f.pos[Fighter.HIP], 12, Color("ffe3ea"))
-			sfx.play("dash", 2.0)
+			# 자세를 잡고 기다렸다가, 맞는 순간 피하고 반격
+			f.counter = 0.9
+			fx.flash(f.pos[Fighter.NECK], 40, Color(2.3, 2.0, 2.2))
+			sfx.play("warp", -4.0)
 		"pan":
-			f.start_swing(1.1)
-			for i in 5:
-				after(0.08 + i * 0.07, func() -> void:
-					if f.can_act():
-						var s := shoot(f, "egg", f.aim - f.face * randf_range(0.05, 0.4), randf_range(760, 980), 9)
-						s.g = 1100
-						s.r = 12
-						s.kb = 260
-						s.life = 2.0
-						sfx.play("bow", -8.0))
+			# 다음 한 방에 맞으면 기절
+			f.bonk = 1.5
+			f.start_swing(1.3)
+			f.push(Vector2(d.x * 300, 0))
+			sfx.play("dash")
 		"guitar":
+			# 주변 충격파 3번, 맞으면 좌우 조작이 반대로
 			f.start_swing()
 			for i in 3:
-				after(i * 0.17, func() -> void:
-					if f.can_act():
-						var s := shoot(f, "wave", f.aim, 760, 10)
-						s.p = f.pos[Fighter.NECK] + Vector2.from_angle(f.aim) * 30
-						s.r = 16
-						s.kb = 480
-						s.life = 0.75
-						sfx.play("zap", -3.0)
-						game.shake(5))
+				after(i * 0.3, func() -> void:
+					if not f.alive:
+						return
+					var c := f.pos[Fighter.NECK]
+					fx.ring(c, 230, Color(2.2, 0.7, 1.8), 0.4)
+					sfx.play("zap", -4.0)
+					game.shake(4)
+					if e.alive and e.burrow <= 0.0 and c.distance_to(e.pos[Fighter.NECK]) < 230:
+						e.hurt(6, (e.pos[Fighter.NECK] - c).normalized() * 520 + Vector2(0, -260), e.pos[Fighter.NECK])
+						if e.confused <= 0.0:
+							fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "혼란!", Color("ff7ad9"), 26)
+						e.confused = 2.6)
 		"fish":
 			f.start_swing()
 			for i in 6:
@@ -372,22 +421,169 @@ func special(f: Fighter) -> void:
 						s.life = 1.5
 						sfx.play("jump", -6.0))
 		"shuriken":
-			for i in 9:
-				_star(f, f.aim + (i - 4) * 0.1, 7.0)
-			f.recoil = 0.6
-			sfx.play("swing", 1.0)
+			# 연막을 터뜨리고 거의 투명해짐
+			fx.puff(f.pos[Fighter.NECK], 22, Color("8a8fa0"))
+			fx.puff(f.pos[Fighter.HIP], 14, Color("8a8fa0"))
+			f.invis = 2.4
+			sfx.play("warp", -4.0)
 		"sniper":
 			fx.ring(e.pos[Fighter.NECK], 60, Color(2.3, 0.5, 0.4), 0.45)
 			sfx.play("tick")
 			after(0.45, func() -> void:
 				if f.can_act():
 					_snipe(f, 34.0))
+		"trident":
+			# 땅을 쓸고 지나가는 거대한 파도
+			f.start_swing(1.2)
+			var dir := signf(d.x) if d.x != 0.0 else f.face
+			var s := shoot(f, "tsunami", 0.0 if dir > 0.0 else PI, 560, 14)
+			s.p = f.pos[Fighter.HIP] + Vector2(dir * 50, -10)
+			s.r = 58
+			s.kb = 900
+			s.life = 1.8
+			sfx.play("boom", -4.0)
+		"umbrella":
+			# 높이 날아올라 천천히 활공
+			f.jump_lock = 0.2
+			f.set_vy(-1050)
+			f.jumps = 1
+			f.glide = 2.6
+			fx.puff(f.pos[Fighter.HIP] + Vector2(0, 40), 10, game.arena.dust)
+			sfx.play("jump")
+		"yoyo":
+			var s := shoot(f, "orbit", f.aim, 0, 7)
+			s.r = 16
+			s.life = 2.6
+			s.kb = 380
+			s.rot = f.aim
+			sfx.play("warp", -6.0)
+		"magnet":
+			fx.ring(f.muzzle(), 520, Color(2.2, 0.6, 0.5), 0.4)
+			sfx.play("zap")
+			if e.alive and e.burrow <= 0.0 and f.pos[Fighter.NECK].distance_to(e.pos[Fighter.NECK]) < 520:
+				e.disarm = 2.5
+				e.whirl = 0.0
+				e.push((f.pos[Fighter.NECK] - e.pos[Fighter.NECK]).normalized() * 650 + Vector2(0, -200))
+				fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "무기 압수!", Color("ff8a8a"), 26)
+				fx.sparks(e.pos[Fighter.HR], Vector2.ZERO, 14, Color(2.2, 1.2, 1.0))
+		"clock":
+			sfx.play("hole")
+			if e.alive and e.burrow <= 0.0 and f.pos[Fighter.NECK].distance_to(e.pos[Fighter.NECK]) < 700:
+				e.timestop = 1.6
+				e.whirl = 0.0
+				fx.ring(e.pos[Fighter.NECK], 150, Color(1.6, 1.6, 1.8), 0.5)
+				fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "정지!", Color("fff3c4"), 30)
+		"shield":
+			f.invuln = 2.0
+			fx.ring(f.pos[Fighter.NECK], 110, Color(1.2, 1.6, 2.4), 0.4)
+			sfx.play("clang")
+		"drill":
+			f.burrow = 0.95
+			f.whirl = 0.0
+			fx.chips(f.pos[Fighter.HIP] + Vector2(0, 44), 20, game.arena.dust)
+			fx.puff(f.pos[Fighter.HIP] + Vector2(0, 40), 10, game.arena.dust)
+			sfx.play("hole", -2.0)
+			after(0.9, func() -> void: _pop_up(f))
+		"fan":
+			var dir := signf(d.x) if d.x != 0.0 else f.face
+			var x := f.pos[Fighter.HIP].x + dir * 80.0
+			var top := game.arena.top_below(x, f.pos[Fighter.HIP].y - 20)
+			var s := shoot(f, "tornado", 0.0, 0.0, 3)
+			s.p = Vector2(x, (top - 60.0) if top < 9000.0 else f.pos[Fighter.HIP].y)
+			s.v = Vector2(dir * 230.0, 0)
+			s.r = 44
+			s.life = 3.0
+			sfx.play("hole", -4.0)
+		"card":
+			if e.alive:
+				var dd := e.pos[Fighter.HIP] - f.pos[Fighter.HIP]
+				fx.puff(f.pos[Fighter.NECK], 14, Color("ffd0e0"))
+				fx.puff(e.pos[Fighter.NECK], 14, Color("ffd0e0"))
+				f.teleport(dd)
+				e.teleport(-dd)
+				f.trail.clear()
+				e.trail.clear()
+				fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "어라?", Color("ff8a8a"), 26)
+			sfx.play("warp")
+		"web":
+			var s := shoot(f, "net", f.aim, 820, 6)
+			s.r = 30
+			s.home = 1.2
+			s.life = 1.3
+			sfx.play("bow")
+		"megaphone":
+			var c := f.muzzle()
+			for k in 3:
+				after(k * 0.07, func() -> void: fx.ring(c, 120.0 + k * 100.0, Color(2.4, 2.2, 0.6), 0.35))
+			sfx.play("ko", -2.0)
+			game.shake(8)
+			if e.alive and e.burrow <= 0.0 and c.distance_to(e.pos[Fighter.NECK]) < 380 and (e.pos[Fighter.NECK] - c).normalized().dot(d) > 0.2:
+				e.hurt(8, d * 950 + Vector2(0, -300), e.pos[Fighter.NECK])
+				e.sp_cd = maxf(e.sp_cd, 4.0)
+				fx.word(e.pos[Fighter.HEAD] + Vector2(0, -60), "필살기 봉인!", Color("fff06a"), 26)
+		"chicken":
+			fx.chips(f.pos[Fighter.HEAD], 14, Color("fffaf0"))
+			fx.word(f.pos[Fighter.HEAD] + Vector2(0, -64), "꼬끼오!!", Color("ffd84a"), 30)
+			sfx.play("pick", 2.0)
+			if e.alive and e.burrow <= 0.0 and f.pos[Fighter.NECK].distance_to(e.pos[Fighter.NECK]) < 420:
+				e.feared = 1.6
+				e.whirl = 0.0
+				fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "으악!", Color("8fd8ff"), 26)
 		"bubble":
 			var s := shoot(f, "trap", f.aim, 430, 12)
 			s.r = 38
 			s.home = 1.5
 			s.life = 2.2
 			sfx.play("warp", -3.0)
+
+
+## 카타나 반격: 맞는 순간 피해 없이 상대 뒤로 순간이동해 벰
+func counter_strike(f: Fighter) -> void:
+	var e := f.foe
+	f.invuln = 0.35
+	if not e.alive:
+		return
+	var side := signf(e.pos[Fighter.HIP].x - f.pos[Fighter.HIP].x)
+	if side == 0.0:
+		side = f.face
+	var to := e.pos[Fighter.HIP] + Vector2(side * 66, -6)
+	if game.arena.top_below(to.x, to.y - 40) > 9000.0 or game.arena.solid_at(to):
+		to = e.pos[Fighter.HIP] + Vector2(-side * 66, -6)
+	var from := f.pos[Fighter.NECK]
+	f.teleport(to - f.pos[Fighter.HIP])
+	f.face = signf(e.pos[Fighter.HIP].x - f.pos[Fighter.HIP].x)
+	f.aim = (e.pos[Fighter.NECK] - f.pos[Fighter.NECK]).angle()
+	f.trail.clear()
+	game.fx.bolt(from, f.pos[Fighter.NECK], Color("ffd0dc"), 4, 0.25)
+	game.fx.flash(e.pos[Fighter.NECK], 60, Color(2.6, 2.4, 2.6))
+	game.fx.word(f.pos[Fighter.HEAD] + Vector2(0, -40), "반격!", Color("ffd0dc"), 30)
+	game.sfx.play("clang", 2.0)
+	game.shake(10)
+	game.stop = 0.12
+	f.start_swing(1.5)
+	e.hurt(24, Vector2(f.face * 650, -380), e.pos[Fighter.NECK])
+
+
+## 드릴: 땅속에서 상대 발밑으로 튀어나옴
+func _pop_up(f: Fighter) -> void:
+	f.burrow = 0.0
+	if not f.alive:
+		return
+	var e := f.foe
+	var x := e.pos[Fighter.HIP].x
+	var top := game.arena.top_below(x, e.pos[Fighter.HIP].y - 10)
+	var to := Vector2(x, top - Fighter.STAND) if top < 9000.0 else e.pos[Fighter.HIP] + Vector2(0, 40)
+	f.teleport(to - f.pos[Fighter.HIP])
+	f.trail.clear()
+	f.jump_lock = 0.15
+	f.set_vy(-700)
+	game.fx.chips(to + Vector2(0, 46), 22, game.arena.dust)
+	game.fx.puff(to + Vector2(0, 40), 12, game.arena.dust)
+	game.sfx.play("boom", -4.0)
+	game.shake(9)
+	var q := e.pos[Fighter.HIP]
+	if e.alive and absf(q.x - x) < 60 and q.y > to.y - 220:
+		e.hurt(20, Vector2(0, -1000), q)
 
 
 func _star(f: Fighter, ang: float, dmg: float) -> void:
@@ -485,6 +681,14 @@ func shockwave(f: Fighter, p: Vector2) -> void:
 		e.hurt(24, Vector2(signf(q.x - p.x) * 420, -760), q)
 
 
+func _blast(s: Shot) -> void:
+	var r: float = {"bomb": 115.0, "rocket": 95.0, "bigbomb": 215.0}[s.kind]
+	explode(s.p, s.who, s.dmg, s.kb, r)
+	if s.kind == "bigbomb":
+		game.shake(22)
+		game.fx.ring(s.p, r, Color(2.6, 1.6, 0.5), 0.45)
+
+
 func explode(p: Vector2, who: Fighter, dmg: float, kb: float, r: float) -> void:
 	game.fx.boom(p, r, Color("ffb04a"))
 	game.sfx.play("boom")
@@ -553,7 +757,10 @@ func step(h: float) -> void:
 			var n := Geometry2D.get_closest_point_to_segment(e.pos[Fighter.NECK], b.a, b.b)
 			var n2 := Geometry2D.get_closest_point_to_segment(e.pos[Fighter.HIP], b.a, b.b)
 			if e.alive and (e.near(n).x < 14 or e.near(n2).x < 14):
-				e.hurt(5.0, d * 110, n)
+				if e.deflects():
+					game.fx.sparks(n, -d, 8, Color(2.4, 1.0, 1.8))
+				else:
+					e.hurt(5.0, d * 110, n)
 
 
 func _step_shot(s: Shot, h: float) -> bool:
@@ -562,8 +769,8 @@ func _step_shot(s: Shot, h: float) -> bool:
 	var f := s.who
 	var e := f.foe
 	if s.age > s.life:
-		if s.kind == "bomb" or s.kind == "rocket":
-			explode(s.p, f, s.dmg, s.kb, 115 if s.kind == "bomb" else 95)
+		if s.kind in ["bomb", "rocket", "bigbomb"]:
+			_blast(s)
 		elif s.kind == "flask":
 			_spill(s)
 		if s.boss:
@@ -579,8 +786,21 @@ func _step_shot(s: Shot, h: float) -> bool:
 		s.v *= 1.0 + 0.5 * h
 		if randf() < 0.35:
 			game.fx.puff(s.p - s.v.normalized() * 22, 1, Color("d8d4dc"))
-	if s.kind == "wave":
-		s.r = minf(s.r + 46.0 * h, 46.0)
+	if s.kind == "shout":
+		s.r = minf(s.r + 90.0 * h, 46.0)
+	if s.kind == "orbit":
+		if not f.alive:
+			return true
+		s.rot += 7.5 * h
+		s.v = Vector2.ZERO
+		s.p = f.pos[Fighter.NECK] + Vector2.from_angle(s.rot) * 95.0
+	if s.kind == "yoyo" and s.age > 0.22:
+		var home_v := f.muzzle() - s.p
+		s.v = home_v.normalized() * 1300.0
+		if home_v.length() < 34.0:
+			return true
+	if s.kind == "tornado" and randf() < 0.3:
+		game.fx.puff(s.p + Vector2(randf_range(-30, 30), 50), 1, game.arena.dust)
 	if s.kind == "boom":
 		s.rot += 24.0 * h
 		if s.age > 0.28:
@@ -592,9 +812,28 @@ func _step_shot(s: Shot, h: float) -> bool:
 				return true
 	s.p += s.v * h
 
+	# 회오리 철퇴, 방패 철벽: 날아오는 것은 전부 튕겨냄 (큰 기술은 못 막음)
+	if e.deflects() and s.kind not in BIG:
+		var mid := (e.pos[Fighter.NECK] + e.pos[Fighter.HIP]) * 0.5
+		var out := s.p - mid
+		if out.length() < (float(e.w["len"]) + 28.0 if e.whirl > 0.0 else 80.0) + s.r:
+			game.fx.sparks(s.p, out.normalized(), 10, Color(2.2, 2.0, 1.0))
+			game.sfx.play("clang", -6.0)
+			if s.kind in ["hook", "flame", "yoyo"]:
+				return true
+			var spd := maxf(s.v.length(), 700.0) * 1.1
+			s.v = out.normalized() * spd
+			s.home = 0.0
+			if s.boss:
+				s.hit_t = 9.0  # 던진 무기는 주인에게 그대로 돌아감
+			else:
+				s.who = e
+				s.age = minf(s.age, s.life * 0.4)
+			return false
+
 	# 휘두르는 무기로 튕겨내기 (광선검은 들고만 있어도 튕김)
-	if e.alive and e.armed and e.clash_cd <= 0.0 and e.w["kind"] != "ranged" and s.kind not in ["hook", "boom", "spear", "flame", "fist"]:
-		var saber: bool = e.w["id"] == "saber" and e.can_act()
+	if e.alive and e.armed and e.clash_cd <= 0.0 and e.w["kind"] != "ranged" and s.kind not in ["hook", "boom", "spear", "flame", "fist", "yoyo"] and s.kind not in BIG:
+		var saber: bool = e.w["id"] in ["saber", "umbrella"] and e.can_act()
 		if e.swinging() or saber:
 			var q := Geometry2D.get_closest_point_to_segment(s.p, e.pos[Fighter.HR], e.pos[Fighter.TIP])
 			if q.distance_to(s.p) < s.r + (12.0 if saber else 9.0):
@@ -607,16 +846,16 @@ func _step_shot(s: Shot, h: float) -> bool:
 				return false
 
 	# 명중
-	if e.alive and s.hit_t <= 0.0:
+	if e.alive and s.hit_t <= 0.0 and e.burrow <= 0.0:
 		var n := e.near(s.p)
 		if n.x < s.r + 2.0:
 			return _land(s, e, n.y > 0.5)
 
 	# 지형
 	var p := game.arena.solid_at(s.p)
-	if p and s.kind != "boom":
+	if p and s.kind not in ["boom", "orbit", "tornado", "tsunami"]:
 		match s.kind:
-			"bomb":
+			"bomb", "bigbomb":
 				var r := p.rect
 				if s.p.y - r.position.y < 24:
 					s.p.y = r.position.y - 1
@@ -661,12 +900,41 @@ func _land(s: Shot, e: Fighter, head: bool) -> bool:
 	var d := s.v.normalized()
 	var kb := (d + Vector2(0, -0.3)) * s.kb
 	match s.kind:
-		"rocket":
-			explode(s.p, f, s.dmg, s.kb, 95)
+		"rocket", "bomb", "bigbomb":
+			_blast(s)
 			return true
-		"bomb":
-			explode(s.p, f, s.dmg, s.kb, 115)
+		"yoyo":
+			# 맞히고 바로 손으로 돌아옴
+			e.hurt(s.dmg, kb, s.p, head)
+			s.hit_t = 9.0
+			s.age = maxf(s.age, 0.22)
+			return false
+		"orbit":
+			s.hit_t = 0.4
+			e.hurt(s.dmg, (e.pos[Fighter.NECK] - f.pos[Fighter.NECK]).normalized() * s.kb + Vector2(0, -150), s.p, head)
+			return false
+		"pull":
+			e.hurt(s.dmg, (f.pos[Fighter.NECK] - e.pos[Fighter.NECK]).normalized() * s.kb + Vector2(0, -160), s.p)
+			game.fx.ring(s.p, 30, Color(2.2, 0.6, 0.5), 0.2)
 			return true
+		"gear":
+			e.slow = maxf(e.slow, 1.0)
+		"web":
+			e.slow = maxf(e.slow, 1.2)
+		"net":
+			e.rooted = 2.2
+			e.hurt(s.dmg, Vector2.ZERO, s.p)
+			game.fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "꼼짝 마!", Color.WHITE, 26)
+			game.sfx.play("glass", -4.0)
+			return true
+		"tornado":
+			s.hit_t = 0.3
+			e.hurt(s.dmg, Vector2(s.v.x * 0.4, -650), s.p)
+			return false
+		"tsunami":
+			s.hit_t = 9.0
+			e.hurt(s.dmg, Vector2(signf(s.v.x) * s.kb, -480), s.p)
+			return false
 		"hook":
 			game.fx.sparks(s.p, d, 10, Color(2, 1.8, 1.2))
 			e.hurt(s.dmg, (f.pos[Fighter.NECK] - s.p).normalized() * s.kb + Vector2(0, -230), s.p, head)
@@ -690,9 +958,6 @@ func _land(s: Shot, e: Fighter, head: bool) -> bool:
 		"shard":
 			e.slow = 1.3
 			game.fx.chips(s.p, 8, Color("c8f6ff"))
-		"egg":
-			e.slow = maxf(e.slow, 0.8)
-			game.fx.chips(s.p, 6, Color("ffcf5a"))
 		"bubble":
 			_pop(s)
 		"trap":
@@ -751,6 +1016,8 @@ func _draw() -> void:
 			var a := s.who.muzzle()
 			draw_line(a, s.p, Weapons.INK, 5)
 			draw_line(a, s.p, Color("d9b98a"), 2.6)
+		elif s.kind in ["yoyo", "orbit"]:
+			draw_line(s.who.pos[Fighter.HR], s.p, Color(1, 1, 1, 0.75), 1.6)
 		draw_set_transform(s.p, d.angle())
 		match s.kind:
 			"arrow": Weapons.arrow(self, Vector2(-48, 0))
@@ -807,16 +1074,62 @@ func _draw() -> void:
 			"bubble", "trap":
 				draw_set_transform(s.p)
 				Weapons.bubble(self, Vector2.ZERO, s.r, time)
-			"egg":
-				draw_set_transform(s.p, s.age * 9.0)
-				Weapons.egg(self, Vector2.ZERO)
+			"yoyo", "orbit":
+				draw_set_transform(s.p)
+				Weapons.yoyo(self, Vector2.ZERO, time)
+			"pull":
+				for k in 3:
+					draw_arc(Vector2(-k * 12, 0), 14 - k * 3, -1.1, 1.1, 12, Color(2.2, 0.6, 0.5, 0.9 - k * 0.25), 4)
+			"gear":
+				draw_set_transform(s.p)
+				Weapons.gear(self, Vector2.ZERO, s.age * 14.0)
+			"gust":
+				var fade := clampf((s.life - s.age) * 6.0, 0.0, 1.0)
+				for k in 3:
+					draw_arc(Vector2(-k * 14, 0), 24 - k * 4, -1.0, 1.0, 14, Color(1.2, 2.0, 1.7, (0.8 - k * 0.22) * fade), 5 - k)
+			"card":
+				draw_set_transform(s.p)
+				Weapons.card(self, Vector2.ZERO, s.age * 20.0)
+			"web":
+				draw_line(Vector2(-30, 0), Vector2.ZERO, Color(1, 1, 1, 0.6), 2)
+				draw_set_transform(s.p)
+				Weapons.web(self, Vector2.ZERO, 10)
+			"net":
+				draw_set_transform(s.p, s.age * 3.0)
+				Weapons.web(self, Vector2.ZERO, s.r)
+			"shout":
+				var fade := clampf((s.life - s.age) * 6.0, 0.0, 1.0)
+				for k in 3:
+					draw_arc(Vector2(-14 - k * 12, 0), s.r - k * 3, -0.95, 0.95, 20, Color(2.4, 2.2, 0.6, (0.95 - k * 0.28) * fade), 7 - k * 1.5)
+			"tornado":
+				draw_set_transform(s.p)
+				var fade := clampf((s.life - s.age) * 3.0, 0.0, 1.0) * clampf(s.age * 5.0, 0.0, 1.0)
+				for k in 7:
+					var y := 50.0 - k * 18.0
+					var wd := 14.0 + k * 7.0
+					var sx := sin(time * 9.0 + k) * 6.0
+					draw_arc(Vector2(sx, y), wd, time * 14.0 + k, time * 14.0 + k + 4.5, 18, Color(1.2, 1.9, 1.7, 0.75 * fade), 5)
+			"tsunami":
+				draw_set_transform(s.p, 0.0, Vector2(1.0 if s.v.x >= 0.0 else -1.0, 1.0))
+				var fade := clampf((s.life - s.age) * 3.0, 0.0, 1.0)
+				var wp := PackedVector2Array([Vector2(-90, 48)])
+				for i in 13:
+					var u := i / 12.0
+					wp.append(Vector2(lerpf(-90, 50, u), 48 - sin(u * PI * 0.85) * 120 - sin(time * 10.0 + i) * 4))
+				wp.append(Vector2(64, -40))
+				wp.append(Vector2(60, 48))
+				draw_colored_polygon(wp, Color(0.25, 0.6, 1.0, 0.75 * fade))
+				draw_polyline(wp, Color(1.4, 1.8, 2.2, fade), 4)
+				for i in 5:
+					draw_circle(Vector2(randf_range(-60, 60), randf_range(-70, 40)), randf_range(3, 7), Color(1.6, 1.9, 2.2, 0.8 * fade))
+			"bigbomb":
+				draw_set_transform(s.p, s.age * 5.0, Vector2(1.7, 1.7))
+				Weapons.bomb(self, Vector2.ZERO, time)
+				if s.life - s.age < 0.6 and fmod(s.age, 0.12) < 0.06:
+					draw_circle(Vector2.ZERO, 11.5, Color(2.2, 0.7, 0.5))
 			"fish":
 				draw_set_transform(s.p, d.angle(), Vector2(1, 1 if d.x >= 0.0 else -1))
 				Weapons.tuna(self, Vector2.ZERO, 0.42, time + s.age * 2.0)
-			"wave":
-				var fade := clampf((s.life - s.age) * 5.0, 0.0, 1.0)
-				for k in 3:
-					draw_arc(Vector2(-14 - k * 12, 0), s.r - k * 3, -0.95, 0.95, 20, Color(2.2, 0.7, 1.8, (0.95 - k * 0.28) * fade), 7 - k * 1.5)
 			"orb":
 				draw_circle(Vector2.ZERO, 24, Color(1.0, 0.5, 2.0, 0.25))
 				draw_arc(Vector2.ZERO, 16, time * 9, time * 9 + 4.5, 20, Color(1.8, 1.0, 2.8), 4)

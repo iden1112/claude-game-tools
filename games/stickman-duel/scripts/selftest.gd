@@ -62,9 +62,21 @@ func _sim() -> void:
 	var draws := 0
 	var left := 0
 	var t0 := Time.get_ticks_msec()
+	# --part=k/N: 여러 프로그램이 나눠서 돌릴 때 이 몫만
+	var part := 0
+	var parts := 1
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--part="):
+			var kv := arg.substr(7).split("/")
+			part = int(kv[0])
+			parts = int(kv[1])
+	var k := -1
 	for a in n:
 		for b in n:
 			if a == b:
+				continue
+			k += 1
+			if k % parts != part:
 				continue
 			var r := _fight(a, b, cnt % Arena.MAPS.size())
 			cnt += 1
@@ -83,7 +95,8 @@ func _sim() -> void:
 	print("경기 %d, 평균 %.1f초, 낙사 %d, 무승부 %d, 왼쪽승 %d, 자세이상 %d, 걸린시간 %dms" % [cnt, time / cnt, fell, draws, left, bad, Time.get_ticks_msec() - t0])
 	print("낙사 왼/오 ", falls, "  맵별 패배 왼/오 ", lose)
 	for i in n:
-		print("%-10s %d%%" % [Weapons.DATA[i]["id"], roundi(100.0 * win[i] / tot[i])])
+		print("%-10s %d%%" % [Weapons.DATA[i]["id"], roundi(100.0 * win[i] / maxf(1.0, tot[i]))])
+		print("RAW %s %.1f %d" % [Weapons.DATA[i]["id"], win[i], tot[i]])
 	get_tree().quit()
 
 
@@ -111,7 +124,7 @@ func _shots() -> void:
 		game.step()
 	game._camera(0, true)
 	await _snap("1_roll")
-	var pairs := [["sword", "hammer"], ["rocket", "flail"], ["laser", "ice"], ["hole", "zap"], ["hook", "shotgun"], ["scythe", "glove"], ["flame", "minigun"], ["poison", "scythe"], ["glove", "flame"], ["minigun", "poison"], ["katana", "pan"], ["guitar", "fish"], ["shuriken", "sniper"], ["bubble", "katana"], ["pan", "bubble"], ["fish", "guitar"], ["sniper", "shuriken"]]
+	var pairs := [["sword", "hammer"], ["rocket", "flail"], ["laser", "ice"], ["hole", "zap"], ["hook", "shotgun"], ["scythe", "glove"], ["flame", "minigun"], ["poison", "scythe"], ["glove", "flame"], ["minigun", "poison"], ["katana", "pan"], ["guitar", "fish"], ["shuriken", "sniper"], ["bubble", "katana"], ["pan", "bubble"], ["fish", "guitar"], ["sniper", "shuriken"], ["trident", "umbrella"], ["umbrella", "rocket"], ["yoyo", "magnet"], ["clock", "shield"], ["drill", "fan"], ["card", "web"], ["megaphone", "chicken"], ["fan", "yoyo"]]
 	for m in pairs.size():
 		game.state = Game.S.FIGHT
 		game.weapon = [Weapons.index_of(pairs[m][0]), Weapons.index_of(pairs[m][1])]

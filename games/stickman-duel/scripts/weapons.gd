@@ -6,7 +6,7 @@ extends RefCounted
 
 const DATA: Array[Dictionary] = [
 	{"id": "sword", "name": "장검", "kind": "melee", "len": 82.0, "dmg": 19.0, "kb": 430.0, "cd": 0.42, "dur": 0.24, "sp": "돌진 베기", "sp_cd": 4.0, "rng": 120.0, "col": Color("9fd4ff")},
-	{"id": "hammer", "name": "대형 망치", "kind": "melee", "len": 84.0, "dmg": 31.0, "kb": 760.0, "cd": 0.68, "dur": 0.32, "sp": "지진 내려찍기", "sp_cd": 5.5, "rng": 120.0, "col": Color("ffb454")},
+	{"id": "hammer", "name": "대형 망치", "kind": "melee", "len": 84.0, "dmg": 31.0, "kb": 760.0, "cd": 0.5, "dur": 0.27, "sp": "지진 내려찍기", "sp_cd": 5.5, "rng": 120.0, "col": Color("ffb454")},
 	{"id": "spear", "name": "장창", "kind": "thrust", "len": 112.0, "dmg": 17.0, "kb": 400.0, "cd": 0.5, "dur": 0.26, "sp": "창 던지기", "sp_cd": 3.6, "rng": 160.0, "col": Color("7fe0b0")},
 	{"id": "flail", "name": "철퇴", "kind": "flail", "len": 92.0, "dmg": 26.0, "kb": 640.0, "cd": 0.6, "dur": 0.34, "sp": "회오리 철퇴", "sp_cd": 5.0, "rng": 125.0, "col": Color("c9a3ff")},
 	{"id": "saber", "name": "광선검", "kind": "melee", "len": 84.0, "dmg": 14.0, "kb": 320.0, "cd": 0.34, "dur": 0.2, "sp": "순간이동 베기", "sp_cd": 4.2, "rng": 120.0, "col": Color("5dffb0")},
@@ -15,7 +15,7 @@ const DATA: Array[Dictionary] = [
 	{"id": "shotgun", "name": "산탄총", "kind": "ranged", "len": 52.0, "dmg": 3.4, "kb": 150.0, "cd": 0.85, "dur": 0.2, "sp": "더블 배럴", "sp_cd": 5.0, "rng": 260.0, "col": Color("ff9c6b")},
 	{"id": "rocket", "name": "로켓포", "kind": "ranged", "len": 58.0, "dmg": 17.0, "kb": 820.0, "cd": 1.25, "dur": 0.2, "sp": "유도탄 3연발", "sp_cd": 6.5, "rng": 480.0, "col": Color("ff6f5e")},
 	{"id": "laser", "name": "레이저 총", "kind": "ranged", "len": 46.0, "dmg": 6.0, "kb": 170.0, "cd": 0.4, "dur": 0.15, "sp": "관통 광선", "sp_cd": 6.0, "rng": 480.0, "col": Color("ff5fa8")},
-	{"id": "bomb", "name": "폭탄", "kind": "ranged", "len": 14.0, "dmg": 18.0, "kb": 900.0, "cd": 1.0, "dur": 0.25, "sp": "폭탄 세례", "sp_cd": 6.5, "rng": 380.0, "col": Color("ffd04a")},
+	{"id": "bomb", "name": "폭탄", "kind": "ranged", "len": 14.0, "dmg": 18.0, "kb": 900.0, "cd": 1.0, "dur": 0.25, "sp": "초대형 폭탄", "sp_cd": 6.5, "rng": 380.0, "col": Color("ffd04a")},
 	{"id": "ice", "name": "얼음 지팡이", "kind": "ranged", "len": 70.0, "dmg": 10.0, "kb": 220.0, "cd": 0.55, "dur": 0.2, "sp": "빙결 폭발", "sp_cd": 6.0, "rng": 400.0, "col": Color("8fe9ff")},
 	{"id": "zap", "name": "번개 지팡이", "kind": "ranged", "len": 70.0, "dmg": 9.0, "kb": 230.0, "cd": 0.75, "dur": 0.2, "sp": "낙뢰", "sp_cd": 5.5, "rng": 330.0, "col": Color("fff06a")},
 	{"id": "hook", "name": "갈고리", "kind": "ranged", "len": 34.0, "dmg": 14.0, "kb": 700.0, "cd": 0.85, "dur": 0.2, "sp": "로켓 돌진", "sp_cd": 3.8, "rng": 380.0, "col": Color("9db8d8")},
@@ -26,13 +26,25 @@ const DATA: Array[Dictionary] = [
 	{"id": "flame", "name": "화염방사기", "kind": "ranged", "len": 54.0, "dmg": 1.5, "kb": 26.0, "cd": 0.06, "dur": 0.2, "sp": "불기둥", "sp_cd": 5.5, "rng": 230.0, "col": Color("ff8a3c")},
 	{"id": "minigun", "name": "기관총", "kind": "ranged", "len": 60.0, "dmg": 2.0, "kb": 60.0, "cd": 0.09, "dur": 0.2, "sp": "총알 폭풍", "sp_cd": 6.0, "rng": 420.0, "col": Color("d6dc7a")},
 	{"id": "poison", "name": "독병", "kind": "ranged", "len": 14.0, "dmg": 10.0, "kb": 260.0, "cd": 0.95, "dur": 0.25, "sp": "독안개", "sp_cd": 6.5, "rng": 380.0, "col": Color("9be84a")},
-	{"id": "katana", "name": "카타나", "kind": "melee", "len": 90.0, "dmg": 18.0, "kb": 380.0, "cd": 0.34, "dur": 0.2, "sp": "일섬", "sp_cd": 4.5, "rng": 124.0, "col": Color("ffd0dc")},
-	{"id": "pan", "name": "프라이팬", "kind": "melee", "len": 66.0, "dmg": 21.0, "kb": 720.0, "cd": 0.4, "dur": 0.23, "sp": "계란 세례", "sp_cd": 5.0, "rng": 105.0, "col": Color("ffe08a")},
-	{"id": "guitar", "name": "전기 기타", "kind": "melee", "len": 82.0, "dmg": 25.0, "kb": 600.0, "cd": 0.5, "dur": 0.27, "sp": "록 음파", "sp_cd": 5.0, "rng": 118.0, "col": Color("ff7ad9")},
+	{"id": "katana", "name": "카타나", "kind": "melee", "len": 90.0, "dmg": 18.0, "kb": 380.0, "cd": 0.34, "dur": 0.2, "sp": "발도 반격", "sp_cd": 5.0, "rng": 124.0, "col": Color("ffd0dc")},
+	{"id": "pan", "name": "프라이팬", "kind": "melee", "len": 66.0, "dmg": 21.0, "kb": 720.0, "cd": 0.4, "dur": 0.23, "sp": "프라이팬 강타", "sp_cd": 5.0, "rng": 105.0, "col": Color("ffe08a")},
+	{"id": "guitar", "name": "전기 기타", "kind": "melee", "len": 82.0, "dmg": 25.0, "kb": 600.0, "cd": 0.5, "dur": 0.27, "sp": "혼돈의 연주", "sp_cd": 5.0, "rng": 118.0, "col": Color("ff7ad9")},
 	{"id": "fish", "name": "참치", "kind": "melee", "len": 86.0, "dmg": 23.0, "kb": 800.0, "cd": 0.56, "dur": 0.28, "sp": "물고기 떼", "sp_cd": 5.5, "rng": 120.0, "col": Color("7cc4ff")},
-	{"id": "shuriken", "name": "수리검", "kind": "ranged", "len": 18.0, "dmg": 6.0, "kb": 160.0, "cd": 0.42, "dur": 0.2, "sp": "수리검 부채", "sp_cd": 5.0, "rng": 400.0, "col": Color("b8c8e6")},
+	{"id": "shuriken", "name": "수리검", "kind": "ranged", "len": 18.0, "dmg": 6.0, "kb": 160.0, "cd": 0.42, "dur": 0.2, "sp": "연막 은신", "sp_cd": 5.0, "rng": 400.0, "col": Color("b8c8e6")},
 	{"id": "sniper", "name": "저격총", "kind": "ranged", "len": 72.0, "dmg": 18.0, "kb": 480.0, "cd": 1.6, "dur": 0.2, "sp": "조준 사격", "sp_cd": 6.5, "rng": 620.0, "col": Color("a8e08c")},
 	{"id": "bubble", "name": "비눗방울 총", "kind": "ranged", "len": 46.0, "dmg": 8.5, "kb": 200.0, "cd": 0.48, "dur": 0.2, "sp": "거대 방울", "sp_cd": 6.0, "rng": 380.0, "col": Color("a6e8ff")},
+	{"id": "trident", "name": "삼지창", "kind": "thrust", "len": 106.0, "dmg": 18.0, "kb": 430.0, "cd": 0.52, "dur": 0.27, "sp": "해일", "sp_cd": 5.5, "rng": 155.0, "col": Color("5fd4ff")},
+	{"id": "umbrella", "name": "우산", "kind": "melee", "len": 78.0, "dmg": 15.0, "kb": 380.0, "cd": 0.4, "dur": 0.23, "sp": "우산 비행", "sp_cd": 5.0, "rng": 115.0, "col": Color("ffb0d8")},
+	{"id": "yoyo", "name": "요요", "kind": "ranged", "len": 20.0, "dmg": 9.0, "kb": 320.0, "cd": 0.5, "dur": 0.2, "sp": "요요 궤도", "sp_cd": 5.5, "rng": 300.0, "col": Color("ff6b6b")},
+	{"id": "magnet", "name": "자석", "kind": "ranged", "len": 40.0, "dmg": 7.0, "kb": 460.0, "cd": 0.55, "dur": 0.2, "sp": "무기 압수", "sp_cd": 7.0, "rng": 360.0, "col": Color("ff5a5a")},
+	{"id": "clock", "name": "회중시계", "kind": "ranged", "len": 24.0, "dmg": 9.0, "kb": 260.0, "cd": 0.5, "dur": 0.2, "sp": "시간 정지", "sp_cd": 8.0, "rng": 420.0, "col": Color("ffd76a")},
+	{"id": "shield", "name": "방패", "kind": "thrust", "len": 30.0, "dmg": 14.0, "kb": 650.0, "cd": 0.5, "dur": 0.22, "sp": "철벽", "sp_cd": 6.5, "rng": 92.0, "col": Color("8fb4ff")},
+	{"id": "drill", "name": "드릴", "kind": "thrust", "len": 74.0, "dmg": 15.0, "kb": 380.0, "cd": 0.32, "dur": 0.2, "sp": "땅굴 기습", "sp_cd": 5.5, "rng": 120.0, "col": Color("ffc16b")},
+	{"id": "fan", "name": "태풍 부채", "kind": "ranged", "len": 40.0, "dmg": 4.0, "kb": 900.0, "cd": 0.5, "dur": 0.2, "sp": "토네이도", "sp_cd": 6.0, "rng": 280.0, "col": Color("9ef0d0")},
+	{"id": "card", "name": "마술 카드", "kind": "ranged", "len": 22.0, "dmg": 9.0, "kb": 240.0, "cd": 0.42, "dur": 0.2, "sp": "바꿔치기", "sp_cd": 5.0, "rng": 450.0, "col": Color("ff8a8a")},
+	{"id": "web", "name": "거미줄 발사기", "kind": "ranged", "len": 36.0, "dmg": 6.0, "kb": 160.0, "cd": 0.5, "dur": 0.2, "sp": "거미줄 그물", "sp_cd": 6.0, "rng": 380.0, "col": Color("e8e8f0")},
+	{"id": "megaphone", "name": "확성기", "kind": "ranged", "len": 44.0, "dmg": 6.0, "kb": 620.0, "cd": 0.55, "dur": 0.2, "sp": "고함", "sp_cd": 6.0, "rng": 250.0, "col": Color("fff06a")},
+	{"id": "chicken", "name": "고무 닭", "kind": "melee", "len": 62.0, "dmg": 11.0, "kb": 380.0, "cd": 0.26, "dur": 0.17, "sp": "꼬꼬댁!", "sp_cd": 6.5, "rng": 108.0, "col": Color("ffd84a")},
 ]
 
 const INK := Color("1c1c2e")
@@ -250,6 +262,24 @@ static func paint(c: CanvasItem, id: String, t: float) -> void:
 			_pg(c, _v([4, -17, 28, -17, 31, -19, 31, -8, 28, -10, 4, -10]), Color("59627a"), 2.0)
 			c.draw_circle(Vector2(31, -13.5), 3.0, Color(0.7, 1.9, 2.3))
 			_pg(c, _v([14, 5, 22, 5, 20, 16, 13, 16]), Color("59627a"), 2.0)
+		"trident":
+			_ln(c, -40, 0, 80, 0, INK, 7.5)
+			_ln(c, -40, 0, 80, 0, Color("3d7f9c"), 4.5)
+			c.draw_line(Vector2(-38, -1.2), Vector2(78, -1.2), Color("8fd3ee"), 1.5)
+			_ln(c, 0, 0, 12, 0, GOLD, 6)
+			_pg(c, _v([76, -15, 84, -15, 84, -4, 92, -4, 92, 4, 84, 4, 84, 15, 76, 15]), GOLD, 2.0)
+			for y: float in [-12.0, 0.0, 12.0]:
+				_pg(c, _v([82, y - 3, 100 if y != 0.0 else 108, y - 3, 108 if y != 0.0 else 116, y, 100 if y != 0.0 else 108, y + 3, 82, y + 3]), STEEL, 2.0)
+		"umbrella":
+			c.draw_arc(Vector2(-10, 7), 7, -PI * 0.5, PI * 0.5, 10, INK, 7)
+			c.draw_arc(Vector2(-10, 7), 7, -PI * 0.5, PI * 0.5, 10, WOOD, 4)
+			_ln(c, -10, 0, 78, 0, INK, 5.5)
+			_ln(c, -10, 0, 78, 0, Color("59627a"), 3)
+			_pg(c, _v([14, -3, 22, -12, 66, -5, 78, 0, 66, 5, 22, 12, 14, 3]), Color("ff8cc6"))
+			c.draw_colored_polygon(_v([18, 1, 70, 1, 64, 4.5, 22, 9.5]), Color("d9579b"))
+			c.draw_line(Vector2(24, -8), Vector2(62, -3.5), Color("ffd3ea"), 2)
+			for x: float in [30.0, 46.0]:
+				c.draw_line(Vector2(x, -9), Vector2(x + 2, 9), Color("ffffff"), 2)
 		"bubble":
 			_pg(c, _v([-10, -8, 24, -9, 28, -4, 28, 4, 10, 6, 6, 18, -4, 18, -4, 6, -10, 5]), Color("5cc8ff"))
 			c.draw_line(Vector2(-6, -5), Vector2(22, -6), Color("d8f5ff"), 2.5)
@@ -258,6 +288,79 @@ static func paint(c: CanvasItem, id: String, t: float) -> void:
 			c.draw_arc(Vector2(38, 0), 9, 0, TAU, 20, INK, 6)
 			c.draw_arc(Vector2(38, 0), 9, 0, TAU, 20, GOLD, 3)
 			c.draw_circle(Vector2(38, 0), 6.5 + sin(t * 6.0), Color(0.8, 1.3, 1.6, 0.45))
+		"yoyo":
+			c.draw_line(Vector2.ZERO, Vector2(10, 0), Color("f2ead6"), 1.6)
+			yoyo(c, Vector2(14, 0), t)
+		"magnet":
+			c.draw_arc(Vector2(24, 0), 13, PI * 0.5, PI * 1.5, 14, INK, 12)
+			c.draw_arc(Vector2(24, 0), 13, PI * 0.5, PI * 1.5, 14, Color("e8433f"), 7)
+			for s: float in [-1.0, 1.0]:
+				_ln(c, 24, 13 * s, 40, 13 * s, INK, 12)
+				_ln(c, 24, 13 * s, 33, 13 * s, Color("e8433f"), 7)
+				_ln(c, 34, 13 * s, 40, 13 * s, STEEL, 7)
+		"clock":
+			c.draw_line(Vector2(-6, 0), Vector2(10, 0), GOLD, 2.0)
+			c.draw_circle(Vector2(23, 0), 14, INK)
+			c.draw_circle(Vector2(23, 0), 12, GOLD)
+			c.draw_circle(Vector2(23, 0), 9, Color("fffaf0"))
+			c.draw_line(Vector2(23, 0), Vector2(23, 0) + Vector2.from_angle(t * 6.0) * 7, INK, 1.8)
+			c.draw_line(Vector2(23, 0), Vector2(23, 0) + Vector2.from_angle(t * 0.5) * 5, INK, 2.4)
+		"shield":
+			var sh := PackedVector2Array()
+			var sh2 := PackedVector2Array()
+			for i in 20:
+				var a := TAU * i / 20.0
+				sh.append(Vector2(20 + cos(a) * 10, sin(a) * 28))
+				sh2.append(Vector2(21 + cos(a) * 6, sin(a) * 18))
+			_pg(c, sh, Color("4a78d8"), 3.0)
+			c.draw_colored_polygon(sh2, Color("ffc94a"))
+			c.draw_circle(Vector2(22, 0), 5, Color("e8433f"))
+		"drill":
+			_pg(c, _v([-14, -7, 12, -9, 12, 9, -14, 7]), Color("ffb13d"))
+			_pg(c, _v([-4, 7, 4, 7, 2, 18, -5, 18]), Color("3c4457"), 2.0)
+			_pg(c, _v([12, -12, 74, 0, 12, 12]), STEEL)
+			for i in 5:
+				var x := 16.0 + i * 12.0 + fposmod(t * 60.0, 12.0)
+				if x < 68.0:
+					var hh := 12.0 * (1.0 - (x - 12.0) / 62.0)
+					c.draw_line(Vector2(x, -hh), Vector2(x + 5, hh), STEEL_D, 2.0)
+		"fan":
+			var fp := PackedVector2Array([Vector2.ZERO])
+			for i in 9:
+				fp.append(Vector2.from_angle(lerpf(-0.75, 0.75, i / 8.0)) * 44.0)
+			_pg(c, fp, Color("e8433f"))
+			for i in 9:
+				c.draw_line(Vector2.ZERO, Vector2.from_angle(lerpf(-0.75, 0.75, i / 8.0)) * 42.0, Color("ffd9a0"), 1.6)
+			c.draw_arc(Vector2.ZERO, 30, -0.7, 0.7, 12, Color("9ef0d0"), 5)
+		"card":
+			for i in 3:
+				card(c, Vector2(16, 0) + Vector2.from_angle(-0.5 + i * 0.5) * 4, -0.4 + i * 0.4)
+		"web":
+			_pg(c, _v([-8, -8, 22, -8, 22, 8, -8, 8]), Color("3c4457"))
+			c.draw_line(Vector2(-4, -4), Vector2(18, -4), Color("e8433f"), 2.5)
+			_pg(c, _v([22, -4, 32, -3, 32, 3, 22, 4]), STEEL_D, 2.0)
+			for k in 4:
+				c.draw_line(Vector2(34, 0), Vector2(34, 0) + Vector2.from_angle(-0.9 + k * 0.6) * 7, Color.WHITE, 1.5)
+		"megaphone":
+			_pg(c, _v([-6, -5, 8, -5, 8, 5, -6, 5]), Color("3c4457"), 2.0)
+			_pg(c, _v([10, 6, 16, 6, 14, 18, 8, 18]), Color("3c4457"), 2.0)
+			_pg(c, _v([8, -6, 44, -19, 44, 19, 8, 6]), Color("ffd84a"))
+			c.draw_colored_polygon(_v([10, 2, 43, 6, 43, 17, 10, 5]), Color("e0a82a"))
+			_ln(c, 44, -19, 44, 19, Color("e8433f"), 4)
+		"chicken":
+			for s: float in [-3.0, 3.0]:
+				c.draw_line(Vector2(-2, s), Vector2(14, s * 0.4), Color("f08a2c"), 3)
+			var cb := PackedVector2Array()
+			for i in 20:
+				var a := TAU * i / 20.0
+				cb.append(Vector2(36 + cos(a) * 22, sin(a) * 11))
+			_pg(c, cb, Color("ffe066"))
+			_pg(c, _v([28, -3, 40, -10, 44, 0]), Color("f5c84a"), 1.6)
+			c.draw_circle(Vector2(60, -3), 10, INK)
+			c.draw_circle(Vector2(60, -3), 8, Color("ffe066"))
+			_pg(c, _v([66, -4, 76, -1, 66, 2]), Color("f08a2c"), 1.6)
+			_pg(c, _v([54, -10, 57, -17, 60, -11, 63, -17, 66, -10]), Color("e8433f"), 1.6)
+			c.draw_circle(Vector2(62, -5), 2, INK)
 
 
 ## at이 몸통 가운데, 머리는 +x 쪽
@@ -294,15 +397,38 @@ static func bubble(c: CanvasItem, at: Vector2, r: float, t: float) -> void:
 	c.draw_circle(at + Vector2(-0.38, -0.4) * k, k * 0.17, Color(1.6, 1.6, 1.6, 0.95))
 
 
-static func egg(c: CanvasItem, at: Vector2) -> void:
-	c.draw_circle(at, 12.5, INK)
-	for q: Vector2 in [Vector2(-9, 3), Vector2(8, 5), Vector2(4, -8)]:
-		c.draw_circle(at + q, 8.5, INK)
-	for q: Vector2 in [Vector2(-9, 3), Vector2(8, 5), Vector2(4, -8)]:
-		c.draw_circle(at + q, 6.2, Color("fffaf0"))
-	c.draw_circle(at, 10.5, Color("fffaf0"))
-	c.draw_circle(at, 5.5, Color("ffb52e"))
-	c.draw_circle(at + Vector2(-1.6, -1.6), 1.7, Color("ffe7a0"))
+static func yoyo(c: CanvasItem, at: Vector2, t: float) -> void:
+	c.draw_circle(at, 11.5, INK)
+	c.draw_circle(at, 9.5, Color("ff5d6c"))
+	c.draw_arc(at, 6, t * 12.0, t * 12.0 + 4.0, 10, Color.WHITE, 2.5)
+	c.draw_circle(at, 2.5, INK)
+
+
+static func gear(c: CanvasItem, at: Vector2, rot: float) -> void:
+	var p := PackedVector2Array()
+	for i in 16:
+		p.append(at + Vector2.from_angle(rot + TAU * i / 16.0) * (11.0 if i % 2 == 0 else 8.0))
+	_pg(c, p, Color("e0b04a"), 2.0)
+	c.draw_circle(at, 3.5, INK)
+
+
+static func card(c: CanvasItem, at: Vector2, rot: float) -> void:
+	var r := Vector2.from_angle(rot)
+	var u := r.orthogonal()
+	_pg(c, PackedVector2Array([at - r * 9 - u * 13, at + r * 9 - u * 13, at + r * 9 + u * 13, at - r * 9 + u * 13]), Color("fffaf0"), 2.0)
+	c.draw_circle(at, 4.5, Color("e8433f"))
+
+
+## 거미줄 무늬 (r 반지름)
+static func web(c: CanvasItem, at: Vector2, r: float, a := 1.0) -> void:
+	var col := Color(1.0, 1.0, 1.0, 0.85 * a)
+	for i in 8:
+		c.draw_line(at, at + Vector2.from_angle(TAU * i / 8.0) * r, col, 1.6)
+	for k in 3:
+		var p := PackedVector2Array()
+		for i in 9:
+			p.append(at + Vector2.from_angle(TAU * i / 8.0) * r * (0.35 + k * 0.3))
+		c.draw_polyline(p, col, 1.4)
 
 
 static func glove(c: CanvasItem, at: Vector2) -> void:

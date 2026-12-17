@@ -280,7 +280,7 @@ func _roll_tick() -> void:
 func _contacts() -> void:
 	for f in fighters:
 		var e := f.foe
-		if not f.alive or not f.armed or not e.alive:
+		if not f.alive or not f.armed or not e.alive or f.disarm > 0.0 or f.burrow > 0.0 or e.burrow > 0.0:
 			continue
 		if f.dash > 0.0 and f.dash_dmg > 0.0:
 			var q := (e.pos[Fighter.NECK] + e.pos[Fighter.HIP]) * 0.5
@@ -290,7 +290,7 @@ func _contacts() -> void:
 				f.dash = 0.01
 				e.hurt(dm, f.dash_v.normalized() * 800 + Vector2(0, -320), q)
 				continue
-		if f.w["kind"] == "ranged" or f.stun > 0.0 or f.frozen > 0.0:
+		if f.w["kind"] == "ranged" or not f.can_act():
 			continue
 		var tip := f.pos[Fighter.TIP]
 		var hand := f.pos[Fighter.HR]
@@ -331,7 +331,15 @@ func _contacts() -> void:
 				m = 0.55
 			f.hit_cd = 0.3 if f.whirl > 0.0 else 0.45
 			var dir := (v.normalized() * 0.45 + Vector2.from_angle(f.aim) * 0.7 + Vector2(0, -0.38)).normalized()
+			var hp0 := e.hp
 			e.hurt(float(f.w["dmg"]) * m, dir * float(f.w["kb"]) * maxf(m, 0.5), p, n.y > 0.5)
+			# 프라이팬 강타: 제대로 맞으면 기절
+			if f.bonk > 0.0 and e.alive and e.hp < hp0:
+				f.bonk = 0.0
+				e.stun = maxf(e.stun, 1.5)
+				fx.ring(e.pos[Fighter.HEAD], 60, Color(2.4, 2.2, 1.0), 0.3)
+				fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "기절!", Color("ffe08a"), 30)
+				sfx.play("clang", 2.0)
 			if f.w["id"] == "scythe":
 				f.heal(float(f.w["dmg"]) * m * 0.2)
 			break
