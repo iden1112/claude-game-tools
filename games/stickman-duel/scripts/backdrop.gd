@@ -21,7 +21,7 @@ class Air extends Node2D:
 			bits.append([Vector2(randf(), randf()), randf_range(0.4, 1.0), randf() * TAU])
 	func _process(d: float) -> void:
 		size = get_viewport_rect().size
-		var v: Vector2 = [Vector2(-0.05, 0.035), Vector2(0.02, -0.09), Vector2(-0.03, 0.08), Vector2(-0.006, 0.0), Vector2(0.03, -0.012)][theme]
+		var v: Vector2 = [Vector2(-0.05, 0.035), Vector2(0.02, -0.09), Vector2(-0.03, 0.08), Vector2(-0.006, 0.0), Vector2(0.03, -0.012), Vector2(-0.07, 0.006), Vector2(0.006, 0.05), Vector2(-0.04, 0.045)][theme]
 		for b: Array in bits:
 			b[2] += d * 1.6
 			var p: Vector2 = b[0]
@@ -39,6 +39,12 @@ class Air extends Node2D:
 				2: draw_circle(p, 3.4 * k, Color(1, 1, 1, 0.8))
 				3: draw_circle(p, 1.6 * k, Color(1.4, 1.5, 2.0, 0.5 + 0.5 * sin(a * 2.0)))
 				4: draw_circle(p, 2.0 * k, Color(1.6, 1.1, 0.7, 0.35 + 0.3 * sin(a)))
+				5: draw_circle(p, 2.2 * k, Color(1, 1, 1, 0.45))
+				6: draw_line(p, p + Vector2.from_angle(a) * 7.0 * k, [Color("ff7ab8"), Color("7ad8ff"), Color("fff07a"), Color("9dff8a")][int(k * 40.0) % 4], 3.0)
+				7:
+					draw_set_transform(p, a)
+					draw_colored_polygon(PackedVector2Array([Vector2(-4, 0) * k * 1.5, Vector2(0, -3) * k * 1.5, Vector2(4, 0) * k * 1.5, Vector2(0, 3) * k * 1.5]), Color(1.0, 0.72, 0.84, 0.85))
+					draw_set_transform(Vector2.ZERO)
 
 var sheets: Array[Sheet] = []
 var air: Air
@@ -82,6 +88,9 @@ static func paint(c: CanvasItem, th: int, d: int) -> void:
 		2: _glacier(c, d, r)
 		3: _space(c, d, r)
 		4: _city(c, d, r)
+		5: _sea(c, d, r)
+		6: _candy(c, d, r)
+		7: _shrine(c, d, r)
 
 
 static func _sky(c: CanvasItem, cols: Array) -> void:
@@ -352,3 +361,108 @@ static func _towers(c: CanvasItem, r: RandomNumberGenerator, base: float, lo: fl
 				var on := r.randf() < lit
 				c.draw_rect(Rect2(x + 9 + i * 15.0, y + 13 + j * 21.0, 8, 12), Color(1.25, 0.95, 0.55, 0.9) if on else Color(0.1, 0.05, 0.2, 0.2))
 		x += w + r.randf_range(-4, 14)
+
+static func _sea(c: CanvasItem, d: int, r: RandomNumberGenerator) -> void:
+	match d:
+		0:
+			_sky(c, [Color("2f86c9"), Color("74c2ec"), Color("c9ecf7"), Color("fff2d0")])
+			_disc(c, Vector2(-420, -250), 58, Color(1.5, 1.4, 1.05), Color("fff6cf"))
+			for i in 6:
+				_cloud(c, Vector2(-950 + i * 360 + r.randf() * 80, -420 + r.randf() * 200), r.randf_range(0.6, 1.2), Color("ffffff"), Color("c4e2f2"))
+			for i in 7:
+				var p := Vector2(r.randf_range(-700, 900), r.randf_range(-330, -120))
+				var s := r.randf_range(0.7, 1.3)
+				c.draw_polyline(PackedVector2Array([p + Vector2(-14, -4) * s, p + Vector2(-6, -8) * s, p, p + Vector2(6, -8) * s, p + Vector2(14, -4) * s]), Color("2d3a55"), 2.5)
+		1:
+			_hill(c, 160, 50, 2.0, Color("6fae9a"), Color("9ccfbf"), 0.5)
+			for i in 6:
+				var x := -840.0 + i * 120 + r.randf() * 40
+				var y := 150.0 + _ridge_y(x, 2.0, 50, 0.5)
+				c.draw_line(Vector2(x, y), Vector2(x + 14, y - 80), Color("6b5a44"), 5)
+				for k in 5:
+					c.draw_line(Vector2(x + 14, y - 80), Vector2(x + 14, y - 80) + Vector2.from_angle(PI + k * 0.55 - 0.2) * 34, Color("3f8a5c"), 6)
+			var sh := Vector2(560, 190)
+			c.draw_colored_polygon(PackedVector2Array([sh + Vector2(-80, 0), sh + Vector2(80, 0), sh + Vector2(60, 22), sh + Vector2(-60, 22)]), Color("5a6f8a"))
+			c.draw_line(sh + Vector2(0, 0), sh + Vector2(0, -90), Color("5a6f8a"), 4)
+			c.draw_colored_polygon(PackedVector2Array([sh + Vector2(4, -86), sh + Vector2(56, -14), sh + Vector2(4, -14)]), Color("8fa2bb"))
+		2:
+			c.draw_polygon(PackedVector2Array([Vector2(-1200, 200), Vector2(1200, 200), Vector2(1200, 620), Vector2(-1200, 620)]), PackedColorArray([Color("4aa3d8"), Color("4aa3d8"), Color("1f5f99"), Color("1f5f99")]))
+			for i in 60:
+				var p := Vector2(r.randf_range(-1100, 1100), r.randf_range(215, 560))
+				c.draw_line(p, p + Vector2(r.randf_range(16, 40), 0), Color(1, 1, 1, 0.35), 2.5)
+		3:
+			for i in 12:
+				var x := -1100.0 + i * 200 + r.randf() * 60
+				c.draw_circle(Vector2(x, 470), r.randf_range(50, 90), Color("2a6ea8"))
+				c.draw_arc(Vector2(x, 470), 70, PI * 1.1, PI * 1.6, 12, Color(1, 1, 1, 0.5), 5)
+
+
+static func _candy(c: CanvasItem, d: int, r: RandomNumberGenerator) -> void:
+	match d:
+		0:
+			_sky(c, [Color("b78ce8"), Color("f3a6d6"), Color("ffd6e8"), Color("fff0f6")])
+			_disc(c, Vector2(380, -250), 54, Color(1.5, 1.3, 1.1), Color("fff2fa"))
+			for i in 7:
+				_cloud(c, Vector2(-1000 + i * 320 + r.randf() * 80, -390 + r.randf() * 240), r.randf_range(0.7, 1.4), Color("ffd0ec"), Color("d79cd9"))
+		1:
+			for i in 7:
+				var x := -1000.0 + i * 330 + r.randf() * 80
+				var h := r.randf_range(260, 420)
+				var w := r.randf_range(200, 280)
+				c.draw_colored_polygon(PackedVector2Array([Vector2(x - w, 330), Vector2(x - 30, 330 - h), Vector2(x + 30, 330 - h), Vector2(x + w, 330)]), Color("c79be6"))
+				c.draw_colored_polygon(PackedVector2Array([Vector2(x - 30, 330 - h), Vector2(x + 30, 330 - h), Vector2(x + w * 0.35, 330 - h * 0.62), Vector2(x + 8, 330 - h * 0.7), Vector2(x - w * 0.3, 330 - h * 0.62)]), Color("fff6fb"))
+		2:
+			_hill(c, 280, 30, 1.7, Color("ffb3d6"), Color("f08cbf"))
+			for i in 11:
+				var x := -1000.0 + i * 200 + r.randf() * 70
+				var y := 290.0 + _ridge_y(x, 1.7, 30, 0)
+				var top := Vector2(x, y - r.randf_range(120, 190))
+				c.draw_line(Vector2(x, y), top, Color("fff6fb"), 7)
+				var col: Color = [Color("ff5d8f"), Color("5dc8ff"), Color("ffcf4a"), Color("8be07a")][i % 4]
+				c.draw_circle(top, 40, col)
+				for k in 3:
+					c.draw_arc(top, 32 - k * 10, k * 1.3, k * 1.3 + 4.0, 16, Color(1, 1, 1, 0.75), 5)
+		3:
+			_hill(c, 410, 20, 0.6, Color("ffd9ea"), Color("f5b3d1"))
+			for i in 16:
+				var x := -1060.0 + i * 140 + r.randf() * 50
+				var col: Color = [Color("ff6f9e"), Color("6fd0ff"), Color("ffd45e"), Color("9be86a"), Color("c48cff")][i % 5]
+				var s := r.randf_range(22, 38)
+				c.draw_circle(Vector2(x, 420), s, col)
+				c.draw_rect(Rect2(x - s, 420, s * 2, s), Color("f5b3d1"))
+				c.draw_circle(Vector2(x - s * 0.3, 420 - s * 0.4), s * 0.22, Color(1, 1, 1, 0.6))
+
+
+static func _shrine(c: CanvasItem, d: int, r: RandomNumberGenerator) -> void:
+	match d:
+		0:
+			_sky(c, [Color("0d0d2b"), Color("1d1f4f"), Color("3d3a78"), Color("7a5a9c")])
+			for i in 180:
+				c.draw_circle(Vector2(r.randf_range(-1000, 1000), r.randf_range(-520, 100)), r.randf_range(0.6, 1.9), Color(1, 1, 1, r.randf_range(0.3, 1.0)))
+			_disc(c, Vector2(420, -230), 96, Color(1.5, 1.45, 1.25), Color("fff3c4"))
+			c.draw_circle(Vector2(390, -250), 18, Color(0.85, 0.82, 0.7, 0.35))
+			c.draw_circle(Vector2(450, -200), 12, Color(0.85, 0.82, 0.7, 0.35))
+		1:
+			_hill(c, 110, 90, 0.7, Color("2e2c55"), Color("4a3f6e"), 1.0)
+			var p := Vector2(-420, 150)
+			for k in 4:
+				var w := 110.0 - k * 20
+				var y := p.y - k * 58
+				c.draw_rect(Rect2(p.x - w * 0.6, y - 40, w * 1.2, 40), Color("1f1d3d"))
+				c.draw_colored_polygon(PackedVector2Array([Vector2(p.x - w - 14, y - 34), Vector2(p.x + w + 14, y - 34), Vector2(p.x + w * 0.6, y - 58), Vector2(p.x - w * 0.6, y - 58)]), Color("17152f"))
+				c.draw_rect(Rect2(p.x - 8, y - 32, 16, 16), Color(2.0, 1.4, 0.6, 0.8))
+			c.draw_line(p + Vector2(0, -232), p + Vector2(0, -300), Color("17152f"), 4)
+		2:
+			_hill(c, 270, 30, 2.6, Color("3a3460"), Color("2b2750"))
+			for i in 12:
+				var x := -1050.0 + i * 190 + r.randf() * 70
+				_tree(c, Vector2(x, 280 + _ridge_y(x, 2.6, 30, 0)), r.randf_range(1.0, 1.5), Color("ffb7d0"), Color("d97aa3"))
+		3:
+			_hill(c, 420, 18, 5.0, Color("26223f"), Color("1a1830"))
+			for i in 10:
+				var x := -1000.0 + i * 230 + r.randf() * 60
+				c.draw_rect(Rect2(x - 6, 380, 12, 40), Color("4a4566"))
+				c.draw_rect(Rect2(x - 16, 362, 32, 20), Color("4a4566"))
+				c.draw_rect(Rect2(x - 9, 366, 18, 12), Color(2.2, 1.5, 0.6))
+				for k in 4:
+					c.draw_circle(Vector2(x, 372), 26 - k * 5, Color(1.6, 1.0, 0.4, 0.07))

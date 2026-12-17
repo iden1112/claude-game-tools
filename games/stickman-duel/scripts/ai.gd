@@ -92,11 +92,11 @@ func think(h: float) -> void:
 
 func _sp_range() -> float:
 	match me.w["id"]:
-		"sword", "hook": return 300.0
+		"sword", "hook", "katana": return 300.0
 		"hammer": return 230.0
 		"flail", "bat": return 135.0
 		"shotgun": return 260.0
 		"ice": return 200.0
 		"saber": return 700.0
-		"glove", "flame", "minigun", "scythe": return 420.0
+		"glove", "flame", "minigun", "scythe", "pan", "guitar", "shuriken", "bubble": return 420.0
 	return 620.0

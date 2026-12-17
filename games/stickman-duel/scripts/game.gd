@@ -223,14 +223,18 @@ func _physics_process(_d: float) -> void:
 func step() -> void:
 	st += H
 	arena.step(H)
-	if state == S.ROLL:
+	# 무기 뽑기 중, 그리고 첫 라운드 조작키 안내가 떠 있는 동안은 아무도 못 움직임
+	if state == S.ROLL or hint_lock():
 		for f in fighters:
 			f.ix = 0
 			f.up = false
 			f.dn = false
 			f.atk = false
 			f.sp = false
-		_roll_tick()
+		if state == S.ROLL:
+			_roll_tick()
+		elif st + H >= lock_t():
+			sfx.play("go", -3.0)
 	elif state == S.RESULT:
 		for f in fighters:
 			f.ix = 0
@@ -248,6 +252,15 @@ func step() -> void:
 	_rules()
 
 
+func hint_lock() -> bool:
+	return state == S.FIGHT and lock_t() > 0.0 and st < lock_t()
+
+
+## 첫 라운드는 조작키 안내 시간만큼 늦게 시작(제한 시간도 그만큼 늘어남)
+func lock_t() -> float:
+	return Hud.HINT_T if round_no == 1 and not testing else 0.0
+
+
 func _roll_tick() -> void:
 	var n := hud.roll_index(0)
 	if roll_full and n != last_tick and st < hud.ROLL_T[1]:
@@ -259,7 +272,8 @@ func _roll_tick() -> void:
 	if st > (3.3 if roll_full else 1.0):
 		state = S.FIGHT
 		st = 0.0
-		sfx.play("go", -3.0)
+		if lock_t() <= 0.0:
+			sfx.play("go", -3.0)
 
 
 ## 무기와 몸, 무기와 무기의 충돌
@@ -351,7 +365,7 @@ func _rules() -> void:
 					to_menu())
 		return
 	if state == S.FIGHT:
-		if st > SUDDEN:
+		if st > SUDDEN + lock_t():
 			if not sudden:
 				sudden = true
 				hud.banner("서든데스!", Color("ff6b5e"))

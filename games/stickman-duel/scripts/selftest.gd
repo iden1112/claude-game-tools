@@ -111,11 +111,11 @@ func _shots() -> void:
 		game.step()
 	game._camera(0, true)
 	await _snap("1_roll")
-	var pairs := [["sword", "hammer"], ["rocket", "flail"], ["laser", "ice"], ["hole", "zap"], ["hook", "shotgun"], ["scythe", "glove"], ["flame", "minigun"], ["poison", "scythe"], ["glove", "flame"], ["minigun", "poison"]]
+	var pairs := [["sword", "hammer"], ["rocket", "flail"], ["laser", "ice"], ["hole", "zap"], ["hook", "shotgun"], ["scythe", "glove"], ["flame", "minigun"], ["poison", "scythe"], ["glove", "flame"], ["minigun", "poison"], ["katana", "pan"], ["guitar", "fish"], ["shuriken", "sniper"], ["bubble", "katana"], ["pan", "bubble"], ["fish", "guitar"], ["sniper", "shuriken"]]
 	for m in pairs.size():
 		game.state = Game.S.FIGHT
 		game.weapon = [Weapons.index_of(pairs[m][0]), Weapons.index_of(pairs[m][1])]
-		game._setup_round(m % 5)
+		game._setup_round(m % Arena.MAPS.size())
 		game.brains = [Ai.new(game.fighters[0], 2), Ai.new(game.fighters[1], 2)]
 		for q in 2:
 			for i in 200 + q * 130:

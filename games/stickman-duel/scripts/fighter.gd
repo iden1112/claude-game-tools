@@ -420,7 +420,7 @@ func _pose() -> void:
 	# 반대쪽 팔
 	if leaning:
 		_pull(HL, pos[NECK] + Vector2(wall * 14, -14), 0.35)
-	elif w["id"] in ["hammer", "bat", "spear", "shotgun", "rocket", "bow", "scythe", "flame", "minigun"]:
+	elif w["id"] in ["hammer", "bat", "spear", "shotgun", "rocket", "bow", "scythe", "flame", "minigun", "katana", "guitar", "fish", "sniper"]:
 		var grip := pos[HR] + (pos[TIP] - pos[HR]).normalized() * (16.0 if w["id"] != "bow" else -12.0)
 		_pull(HL, grip, 0.35)
 	else:

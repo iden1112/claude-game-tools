@@ -77,7 +77,7 @@ func attack(f: Fighter) -> void:
 	var fx := game.fx
 	var sfx := game.sfx
 	match f.w["id"]:
-		"sword", "hammer", "spear", "flail", "saber", "bat", "scythe", "glove":
+		"sword", "hammer", "spear", "flail", "saber", "bat", "scythe", "glove", "katana", "pan", "guitar", "fish":
 			f.start_swing()
 			if f.grounded or f.w["kind"] == "thrust":
 				f.push(Vector2(d.x * 130, 0))
@@ -156,6 +156,19 @@ func attack(f: Fighter) -> void:
 			_flask(f, f.aim, 760)
 			f.recoil = 0.5
 			sfx.play("swing")
+		"shuriken":
+			_star(f, f.aim, 7.0)
+			f.recoil = 0.35
+			sfx.play("swing", -7.0)
+		"sniper":
+			_snipe(f, -1.0)
+		"bubble":
+			var s := shoot(f, "bubble", f.aim + randf_range(-0.12, 0.12), 480)
+			s.r = 14
+			s.home = 1.6
+			s.life = 1.7
+			f.recoil = 0.15
+			sfx.play("jump", -9.0)
 
 
 func special(f: Fighter) -> void:
@@ -317,6 +330,86 @@ func special(f: Fighter) -> void:
 			for i in 4:
 				_flask(f, f.aim + (i - 1.5) * 0.22, 640 + i * 90)
 			sfx.play("swing")
+		"katana":
+			f.dash = 0.2
+			f.dash_v = d * 1900
+			f.dash_dmg = 24
+			fx.flash(f.pos[Fighter.NECK], 46, Color(2.3, 2.0, 2.2))
+			fx.puff(f.pos[Fighter.HIP], 12, Color("ffe3ea"))
+			sfx.play("dash", 2.0)
+		"pan":
+			f.start_swing(1.1)
+			for i in 5:
+				after(0.08 + i * 0.07, func() -> void:
+					if f.can_act():
+						var s := shoot(f, "egg", f.aim - f.face * randf_range(0.05, 0.4), randf_range(760, 980), 9)
+						s.g = 1100
+						s.r = 12
+						s.kb = 260
+						s.life = 2.0
+						sfx.play("bow", -8.0))
+		"guitar":
+			f.start_swing()
+			for i in 3:
+				after(i * 0.17, func() -> void:
+					if f.can_act():
+						var s := shoot(f, "wave", f.aim, 760, 10)
+						s.p = f.pos[Fighter.NECK] + Vector2.from_angle(f.aim) * 30
+						s.r = 16
+						s.kb = 480
+						s.life = 0.75
+						sfx.play("zap", -3.0)
+						game.shake(5))
+		"fish":
+			f.start_swing()
+			for i in 6:
+				after(i * 0.08, func() -> void:
+					if f.can_act():
+						var s := shoot(f, "fish", f.aim + (i - 2.5) * 0.16, 720, 8)
+						s.r = 11
+						s.kb = 300
+						s.home = 2.2
+						s.life = 1.5
+						sfx.play("jump", -6.0))
+		"shuriken":
+			for i in 9:
+				_star(f, f.aim + (i - 4) * 0.1, 7.0)
+			f.recoil = 0.6
+			sfx.play("swing", 1.0)
+		"sniper":
+			fx.ring(e.pos[Fighter.NECK], 60, Color(2.3, 0.5, 0.4), 0.45)
+			sfx.play("tick")
+			after(0.45, func() -> void:
+				if f.can_act():
+					_snipe(f, 34.0))
+		"bubble":
+			var s := shoot(f, "trap", f.aim, 430, 12)
+			s.r = 38
+			s.home = 1.5
+			s.life = 2.2
+			sfx.play("warp", -3.0)
+
+
+func _star(f: Fighter, ang: float, dmg: float) -> void:
+	var s := shoot(f, "star", ang, 1150, dmg)
+	s.r = 9
+	s.g = 120
+	s.life = 1.0
+
+
+func _snipe(f: Fighter, dmg: float) -> void:
+	var d := Vector2.from_angle(f.aim)
+	var s := shoot(f, "snipe", f.aim, 2400, dmg)
+	s.r = 5
+	s.life = 0.8
+	if dmg > 0.0:
+		s.kb = 900
+	f.recoil = 0.9
+	f.push(-d * 240)
+	game.fx.flash(f.muzzle(), 30, Color(2.6, 1.9, 0.8), 0.08)
+	game.fx.puff(f.muzzle(), 5, Color("cfcfd8"))
+	game.sfx.play("shot", 3.0)
+	game.shake(7)
 
 
 func _bullet(f: Fighter, spread: float) -> void:
@@ -486,6 +579,8 @@ func _step_shot(s: Shot, h: float) -> bool:
 		s.v *= 1.0 + 0.5 * h
 		if randf() < 0.35:
 			game.fx.puff(s.p - s.v.normalized() * 22, 1, Color("d8d4dc"))
+	if s.kind == "wave":
+		s.r = minf(s.r + 46.0 * h, 46.0)
 	if s.kind == "boom":
 		s.rot += 24.0 * h
 		if s.age > 0.28:
@@ -595,10 +690,27 @@ func _land(s: Shot, e: Fighter, head: bool) -> bool:
 		"shard":
 			e.slow = 1.3
 			game.fx.chips(s.p, 8, Color("c8f6ff"))
+		"egg":
+			e.slow = maxf(e.slow, 0.8)
+			game.fx.chips(s.p, 6, Color("ffcf5a"))
+		"bubble":
+			_pop(s)
+		"trap":
+			# 방울에 갇혀 잠깐 떠오름
+			_pop(s)
+			e.hurt(s.dmg, Vector2(d.x * 120, -760), s.p)
+			e.stun = maxf(e.stun, 1.0)
+			return true
 	e.hurt(s.dmg, kb, s.p, head)
 	if s.boss:
 		after(0.35, func() -> void: f.armed = true)
 	return true
+
+
+func _pop(s: Shot) -> void:
+	game.fx.ring(s.p, s.r * 1.6, Color(0.9, 1.5, 1.8), 0.22)
+	game.fx.sparks(s.p, Vector2.ZERO, 8, Color(1.0, 1.6, 1.9), 300)
+	game.sfx.play("tick", -2.0)
 
 
 func _process(_d: float) -> void:
@@ -686,6 +798,25 @@ func _draw() -> void:
 				var fade := clampf((s.life - s.age) * 5.0, 0.0, 1.0)
 				for k in 3:
 					draw_arc(Vector2(-26 - k * 13, 0), 40 - k * 4, -1.15, 1.15, 22, Color(2.0, 0.55, 0.95, (0.95 - k * 0.32) * fade), 11 - k * 3)
+			"star":
+				draw_set_transform(s.p)
+				Weapons.shuriken(self, Vector2.ZERO, s.age * 28.0)
+			"snipe":
+				draw_line(Vector2(-95, 0), Vector2.ZERO, Color(1.9, 2.2, 1.3, 0.4), 7)
+				draw_line(Vector2(-60, 0), Vector2.ZERO, Color(2.4, 2.5, 1.9), 3)
+			"bubble", "trap":
+				draw_set_transform(s.p)
+				Weapons.bubble(self, Vector2.ZERO, s.r, time)
+			"egg":
+				draw_set_transform(s.p, s.age * 9.0)
+				Weapons.egg(self, Vector2.ZERO)
+			"fish":
+				draw_set_transform(s.p, d.angle(), Vector2(1, 1 if d.x >= 0.0 else -1))
+				Weapons.tuna(self, Vector2.ZERO, 0.42, time + s.age * 2.0)
+			"wave":
+				var fade := clampf((s.life - s.age) * 5.0, 0.0, 1.0)
+				for k in 3:
+					draw_arc(Vector2(-14 - k * 12, 0), s.r - k * 3, -0.95, 0.95, 20, Color(2.2, 0.7, 1.8, (0.95 - k * 0.28) * fade), 7 - k * 1.5)
 			"orb":
 				draw_circle(Vector2.ZERO, 24, Color(1.0, 0.5, 2.0, 0.25))
 				draw_arc(Vector2.ZERO, 16, time * 9, time * 9 + 4.5, 20, Color(1.8, 1.0, 2.8), 4)

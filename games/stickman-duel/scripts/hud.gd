@@ -3,6 +3,7 @@ extends CanvasLayer
 ## 체력바, 무기 뽑기 카드, 메뉴, 결과 화면
 
 const ROLL_T := [1.5, 2.0]
+const HINT_T := 4.0  # 첫 라운드에 조작키를 보여주는 시간(초)
 const INK := Color("1c1c2e")
 const YEL := Color("ffcf4a")
 
@@ -113,7 +114,7 @@ func _build_menu() -> void:
 	_choice(v, "컴퓨터 실력", "level", [["쉬움", 0], ["보통", 1], ["어려움", 2]])
 	_choice(v, "승리 점수", "goal", [["3점", 3], ["5점", 5], ["10점", 10]])
 	_choice(v, "무기 뽑기", "every_round", [["매 라운드", true], ["경기 시작 때", false]])
-	v.add_child(_label("혼자: A D 이동, W 점프(두 번 가능), S 숙이기\n벽 쪽으로 기대면 매달리고, 그때 점프하면 벽 점프\n마우스 왼쪽이나 F 공격, 오른쪽이나 G 필살기\n둘이: 1P는 WASD+F·G, 2P는 방향키+K·L\nEsc 멈춤, F11 전체 화면, M 소리", 17, Color("eef1ff")))
+	v.add_child(_label("혼자: A D 이동, W 점프(두 번 가능), S 숙이기\n벽 쪽으로 기대면 매달리고, 그때 점프하면 벽 점프\n마우스 왼쪽이나 F 공격, 오른쪽이나 G 필살기\n둘이: 1P는 WASD+F/G, 2P는 방향키+K/L\nEsc 멈춤, F11 전체 화면, M 소리", 17, Color("eef1ff")))
 	sound_btn = _button("소리 켜짐", Color("d9def0"), 17, func() -> void:
 		game.sfx.muted = not game.sfx.muted
 		game.save()
@@ -243,9 +244,11 @@ func paint(c: Control) -> void:
 	_bars(c, sz)
 	if game.state == Game.S.ROLL:
 		_roll(c, sz)
-	elif game.state == Game.S.FIGHT and game.st < 0.8:
-		var k := game.st / 0.8
+	elif game.state == Game.S.FIGHT and game.st >= game.lock_t() and game.st < game.lock_t() + 0.8:
+		var k := (game.st - game.lock_t()) / 0.8
 		_text(c, Vector2(sz.x * 0.5, sz.y * 0.42), "결투!", int(120 - 30 * k), Color(1, 0.85, 0.3, 1.0 - k * k), 1, 18)
+	if game.state == Game.S.FIGHT and game.round_no == 1 and game.st < HINT_T:
+		_hints(c, sz)
 	if ban_t < 1.7 and game.state != Game.S.RESULT:
 		var pop := 1.0 + 0.5 * maxf(0.0, 1.0 - ban_t * 7.0)
 		_text(c, Vector2(sz.x * 0.5, sz.y * 0.3), ban, int(72 * pop), Color(ban_c, minf(1.0, (1.7 - ban_t) * 3.0)), 1, 16)
@@ -287,8 +290,48 @@ func _bars(c: Control, sz: Vector2) -> void:
 			_text(c, Vector2(gx + gw * 0.5, y + 56), label, 14, INK if ready >= 1.0 else Color.WHITE, 1, 0 if ready >= 1.0 else 4)
 		_text(c, Vector2(sz.x * 0.5 + (-38 if left else 38), 56), str(game.score[i]), 50, col.lightened(0.35), 1, 12)
 	_text(c, Vector2(sz.x * 0.5, 52), ":", 40, Color.WHITE, 1, 10)
-	var left_t := ceili(maxf(0.0, Game.SUDDEN - game.st)) if game.state == Game.S.FIGHT else int(Game.SUDDEN)
-	_text(c, Vector2(sz.x * 0.5, 80), "서든데스" if game.sudden else "%d초 · %d점 먼저" % [left_t, game.goal], 17, Color("ff9a8a") if game.sudden or left_t < 10 else Color.WHITE, 1, 6)
+	var left_t := ceili(maxf(0.0, minf(Game.SUDDEN, Game.SUDDEN + game.lock_t() - game.st))) if game.state == Game.S.FIGHT else int(Game.SUDDEN)
+	_text(c, Vector2(sz.x * 0.5, 80), "서든데스" if game.sudden else "%d초 / %d점 먼저" % [left_t, game.goal], 17, Color("ff9a8a") if game.sudden or left_t < 10 else Color.WHITE, 1, 6)
+
+
+## 첫 라운드 조작키 안내. "<", ">", "^", "v"는 화살표 그림으로 그립니다.
+func _hints(c: Control, sz: Vector2) -> void:
+	var a := clampf((HINT_T - game.st) / 0.4, 0.0, 1.0)
+	if game.two_player:
+		_hint_row(c, Vector2(sz.x * 0.25, sz.y - 64), [[["A", "D"], "이동"], [["W"], "점프"], [["S"], "숙이기"], [["F"], "공격"], [["G"], "필살기"]], Game.COLORS[0], a)
+		_hint_row(c, Vector2(sz.x * 0.75, sz.y - 64), [[["<", ">"], "이동"], [["^"], "점프"], [["v"], "숙이기"], [["K"], "공격"], [["L"], "필살기"]], Game.COLORS[1], a)
+	else:
+		_hint_row(c, Vector2(sz.x * 0.5, sz.y - 64), [[["A", "D"], "이동"], [["W"], "점프"], [["S"], "숙이기"], [["마우스 왼쪽", "F"], "공격"], [["마우스 오른쪽", "G"], "필살기"]], Game.COLORS[0], a)
+
+
+func _hint_row(c: Control, mid: Vector2, items: Array, edge: Color, a: float) -> void:
+	var key_w := func(k: String) -> float:
+		return maxf(34.0, font.get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 18.0)
+	var gap := 18.0
+	var w := -gap
+	for it: Array in items:
+		for k: String in it[0]:
+			w += key_w.call(k) + 5.0
+		w += font.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 3.0 + gap
+	var box := _style(Color(INK, 0.82 * a), Color(edge, a), 0)
+	box.draw(c.get_canvas_item(), Rect2(mid.x - w * 0.5 - 18, mid.y - 31, w + 36, 62))
+	var cap := _style(Color(1, 0.96, 0.87, a), Color(0.55, 0.5, 0.68, a), 2)
+	cap.set_corner_radius_all(7)
+	var x := mid.x - w * 0.5
+	for it: Array in items:
+		for k: String in it[0]:
+			var kw: float = key_w.call(k)
+			cap.draw(c.get_canvas_item(), Rect2(x, mid.y - 18, kw, 37))
+			var m := Vector2(x + kw * 0.5, mid.y - 1)
+			var dir: Vector2 = {"<": Vector2.LEFT, ">": Vector2.RIGHT, "^": Vector2.UP, "v": Vector2.DOWN}.get(k, Vector2.ZERO)
+			if dir != Vector2.ZERO:
+				var side := dir.orthogonal() * 8.0
+				c.draw_colored_polygon(PackedVector2Array([m + dir * 8.0, m - dir * 6.0 + side, m - dir * 6.0 - side]), Color(INK, a))
+			else:
+				_text(c, m + Vector2(0, 7), k, 19, Color(INK, a), 1, 0)
+			x += kw + 5.0
+		_text(c, Vector2(x + 3.0, mid.y + 6), it[1], 19, Color(1, 1, 1, a), 0, 0)
+		x += font.get_string_size(it[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 3.0 + gap
 
 
 func _roll(c: Control, sz: Vector2) -> void:
@@ -319,7 +362,7 @@ func _roll(c: Control, sz: Vector2) -> void:
 		_text(c, Vector2(mx, r.position.y + 32), name_of(i), 24, Color.WHITE, 1, 6)
 		c.draw_circle(Vector2(mx, r.position.y + 128), 72, (w["col"] as Color).lightened(0.35))
 		# 무기 그림을 원 안에 맞춤
-		var ext: Array = {"bow": [-14.0, 44.0], "flail": [-14.0, 92.0], "bomb": [-2.0, 28.0], "boom": [0.0, 34.0], "spear": [-40.0, 116.0], "rocket": [-38.0, 56.0], "shotgun": [-24.0, 54.0], "hook": [-14.0, 38.0], "laser": [-10.0, 50.0], "ice": [-28.0, 84.0], "zap": [-28.0, 82.0], "hole": [-28.0, 82.0], "hammer": [-14.0, 96.0], "scythe": [-30.0, 98.0], "glove": [-4.0, 32.0], "flame": [-30.0, 60.0], "minigun": [-24.0, 60.0], "poison": [-2.0, 28.0]}.get(w["id"], [-14.0, 84.0])
+		var ext: Array = {"bow": [-14.0, 44.0], "flail": [-14.0, 92.0], "bomb": [-2.0, 28.0], "boom": [0.0, 34.0], "spear": [-40.0, 116.0], "rocket": [-38.0, 56.0], "shotgun": [-24.0, 54.0], "hook": [-14.0, 38.0], "laser": [-10.0, 50.0], "ice": [-28.0, 84.0], "zap": [-28.0, 82.0], "hole": [-28.0, 82.0], "hammer": [-14.0, 96.0], "scythe": [-30.0, 98.0], "glove": [-4.0, 32.0], "flame": [-30.0, 60.0], "minigun": [-24.0, 60.0], "poison": [-2.0, 28.0], "pan": [-16.0, 72.0], "guitar": [-24.0, 94.0], "fish": [-10.0, 88.0], "shuriken": [-4.0, 28.0], "sniper": [-30.0, 78.0], "bubble": [-12.0, 50.0], "katana": [-18.0, 94.0]}.get(w["id"], [-14.0, 84.0])
 		var span: float = ext[1] - ext[0]
 		var s := minf(175.0 / span, 1.55 if w["id"] == "bow" else 2.3)
 		var ang := -0.5 if i == 0 else PI + 0.5

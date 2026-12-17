@@ -26,6 +26,13 @@ const DATA: Array[Dictionary] = [
 	{"id": "flame", "name": "화염방사기", "kind": "ranged", "len": 54.0, "dmg": 1.5, "kb": 26.0, "cd": 0.06, "dur": 0.2, "sp": "불기둥", "sp_cd": 5.5, "rng": 230.0, "col": Color("ff8a3c")},
 	{"id": "minigun", "name": "기관총", "kind": "ranged", "len": 60.0, "dmg": 2.0, "kb": 60.0, "cd": 0.09, "dur": 0.2, "sp": "총알 폭풍", "sp_cd": 6.0, "rng": 420.0, "col": Color("d6dc7a")},
 	{"id": "poison", "name": "독병", "kind": "ranged", "len": 14.0, "dmg": 10.0, "kb": 260.0, "cd": 0.95, "dur": 0.25, "sp": "독안개", "sp_cd": 6.5, "rng": 380.0, "col": Color("9be84a")},
+	{"id": "katana", "name": "카타나", "kind": "melee", "len": 90.0, "dmg": 18.0, "kb": 380.0, "cd": 0.34, "dur": 0.2, "sp": "일섬", "sp_cd": 4.5, "rng": 124.0, "col": Color("ffd0dc")},
+	{"id": "pan", "name": "프라이팬", "kind": "melee", "len": 66.0, "dmg": 21.0, "kb": 720.0, "cd": 0.4, "dur": 0.23, "sp": "계란 세례", "sp_cd": 5.0, "rng": 105.0, "col": Color("ffe08a")},
+	{"id": "guitar", "name": "전기 기타", "kind": "melee", "len": 82.0, "dmg": 25.0, "kb": 600.0, "cd": 0.5, "dur": 0.27, "sp": "록 음파", "sp_cd": 5.0, "rng": 118.0, "col": Color("ff7ad9")},
+	{"id": "fish", "name": "참치", "kind": "melee", "len": 86.0, "dmg": 23.0, "kb": 800.0, "cd": 0.56, "dur": 0.28, "sp": "물고기 떼", "sp_cd": 5.5, "rng": 120.0, "col": Color("7cc4ff")},
+	{"id": "shuriken", "name": "수리검", "kind": "ranged", "len": 18.0, "dmg": 6.0, "kb": 160.0, "cd": 0.42, "dur": 0.2, "sp": "수리검 부채", "sp_cd": 5.0, "rng": 400.0, "col": Color("b8c8e6")},
+	{"id": "sniper", "name": "저격총", "kind": "ranged", "len": 72.0, "dmg": 18.0, "kb": 480.0, "cd": 1.6, "dur": 0.2, "sp": "조준 사격", "sp_cd": 6.5, "rng": 620.0, "col": Color("a8e08c")},
+	{"id": "bubble", "name": "비눗방울 총", "kind": "ranged", "len": 46.0, "dmg": 8.5, "kb": 200.0, "cd": 0.48, "dur": 0.2, "sp": "거대 방울", "sp_cd": 6.0, "rng": 380.0, "col": Color("a6e8ff")},
 ]
 
 const INK := Color("1c1c2e")
@@ -202,6 +209,100 @@ static func paint(c: CanvasItem, id: String, t: float) -> void:
 			_pg(c, _v([44, -9, 50, -9, 50, 9, 44, 9]), GOLD, 2.0)
 		"poison":
 			flask(c, Vector2(12, 0), t)
+		"katana":
+			_pg(c, _v([12, -3.5, 40, -5.5, 70, -5, 93, 1, 70, 2, 40, 1.5, 12, 3.5]), STEEL)
+			c.draw_polyline(_v([14, 1, 40, -1, 70, -0.5, 88, 0.8]), STEEL_D, 1.8)
+			c.draw_polyline(_v([14, -2, 40, -4, 70, -3.5]), Color(1.5, 1.4, 1.5), 1.6)
+			_ln(c, -16, 0, 8, 0, INK, 8.5)
+			_ln(c, -15, 0, 8, 0, Color("b8324a"), 5)
+			for i in 4:
+				c.draw_line(Vector2(-14 + i * 6, -2.5), Vector2(-11 + i * 6, 2.5), Color("ffe7c2"), 1.8)
+			_pg(c, _v([8, -9, 12, -9, 12, 9, 8, 9]), GOLD, 2.0)
+		"pan":
+			_ln(c, -14, 0, 28, 0, INK, 9)
+			_ln(c, -13, 0, 28, 0, Color("b5443a"), 5.5)
+			c.draw_circle(Vector2(48, 0), 23.5, INK)
+			c.draw_circle(Vector2(48, 0), 20.5, Color("5b647a"))
+			c.draw_circle(Vector2(48, 0), 16.5, Color("3c4457"))
+			c.draw_arc(Vector2(48, 0), 18.5, -2.4, -0.9, 14, Color("aeb9d1"), 2.5)
+		"guitar":
+			_ln(c, -14, 0, 44, 0, INK, 10)
+			_ln(c, -13, 0, 44, 0, WOOD, 6.5)
+			for i in 6:
+				c.draw_line(Vector2(-8 + i * 8, -3), Vector2(-8 + i * 8, 3), GOLD, 1.5)
+			_pg(c, _v([-24, -6, -13, -5, -13, 5, -21, 8]), WOOD_D)
+			_pg(c, _v([40, -12, 34, -24, 50, -20, 66, -19, 94, -29, 86, -8, 88, 10, 82, 22, 64, 17, 50, 19, 37, 23, 42, 10]), Color("e8358f"))
+			c.draw_colored_polygon(_v([46, 4, 84, 4, 85, 10, 81, 18, 64, 13, 50, 15, 42, 18, 45, 9]), Color("b0206b"))
+			_pg(c, _v([52, -8, 57, -8, 57, 8, 52, 8]), Color("fff1dc"), 1.5)
+			_pg(c, _v([67, -8, 72, -8, 72, 8, 67, 8]), Color("fff1dc"), 1.5)
+			for y: float in [-2.0, 0.5, 3.0]:
+				c.draw_line(Vector2(-12, y * 0.7), Vector2(74, y), Color(1.4, 1.4, 1.5), 1.0)
+		"fish":
+			tuna(c, Vector2(42, 0), 1.0, t)
+		"shuriken":
+			shuriken(c, Vector2(12, 0), 0.3)
+		"sniper":
+			_pg(c, _v([-30, 3, -10, -5, 10, -6, 10, 5, -8, 6, -28, 15]), Color("5f7a45"))
+			_pg(c, _v([6, -6, 38, -6, 38, 4, 6, 5]), Color("3c4457"))
+			_ln(c, 38, -2, 72, -2, INK, 7)
+			_ln(c, 38, -2, 72, -2, STEEL_D, 3.8)
+			_pg(c, _v([68, -6, 78, -6, 78, 2, 68, 2]), Color("59627a"), 2.0)
+			_pg(c, _v([4, -17, 28, -17, 31, -19, 31, -8, 28, -10, 4, -10]), Color("59627a"), 2.0)
+			c.draw_circle(Vector2(31, -13.5), 3.0, Color(0.7, 1.9, 2.3))
+			_pg(c, _v([14, 5, 22, 5, 20, 16, 13, 16]), Color("59627a"), 2.0)
+		"bubble":
+			_pg(c, _v([-10, -8, 24, -9, 28, -4, 28, 4, 10, 6, 6, 18, -4, 18, -4, 6, -10, 5]), Color("5cc8ff"))
+			c.draw_line(Vector2(-6, -5), Vector2(22, -6), Color("d8f5ff"), 2.5)
+			_pg(c, _v([0, -24, 14, -24, 14, -9, 0, -9]), Color("ffb3e0"), 2.0)
+			_pg(c, _v([3, -29, 11, -29, 11, -24, 3, -24]), GOLD, 2.0)
+			c.draw_arc(Vector2(38, 0), 9, 0, TAU, 20, INK, 6)
+			c.draw_arc(Vector2(38, 0), 9, 0, TAU, 20, GOLD, 3)
+			c.draw_circle(Vector2(38, 0), 6.5 + sin(t * 6.0), Color(0.8, 1.3, 1.6, 0.45))
+
+
+## at이 몸통 가운데, 머리는 +x 쪽
+static func tuna(c: CanvasItem, at: Vector2, s: float, t: float) -> void:
+	var wag := sin(t * 14.0) * 3.0
+	var mk := func(a: Array) -> PackedVector2Array:
+		var p := _v(a)
+		for i in p.size():
+			p[i] = at + p[i] * s
+		return p
+	var edge := maxf(1.6, 2.5 * s)
+	_pg(c, mk.call([-32, -3, -52, -17 + wag, -46, wag, -52, 17 + wag, -32, 3]), Color("3f6fae"), edge)
+	_pg(c, mk.call([-4, -14, 6, -26, 16, -14]), Color("ffc94a"), edge)
+	_pg(c, mk.call([-34, -4, -16, -13, 8, -17, 30, -13, 44, -3, 45, 3, 30, 12, 8, 16, -16, 12, -34, 4]), Color("4d86c9"), edge)
+	c.draw_colored_polygon(mk.call([-31, 2, 42, 2, 29, 10, 8, 14, -16, 10]), Color("dfeaf5"))
+	c.draw_polyline(mk.call([20, -11, 16, 0, 20, 9]), INK, maxf(1.2, 2.0 * s))
+	c.draw_circle(at + Vector2(31, -4) * s, 4.4 * s, Color.WHITE)
+	c.draw_circle(at + Vector2(32, -4) * s, 2.3 * s, INK)
+
+
+static func shuriken(c: CanvasItem, at: Vector2, rot: float) -> void:
+	var p := PackedVector2Array()
+	for i in 8:
+		p.append(at + Vector2.from_angle(rot + TAU * i / 8.0) * (16.0 if i % 2 == 0 else 6.0))
+	_pg(c, p, STEEL, 2.2)
+	c.draw_circle(at, 3.4, INK)
+
+
+static func bubble(c: CanvasItem, at: Vector2, r: float, t: float) -> void:
+	var k := r * (1.0 + 0.05 * sin(t * 9.0 + at.x * 0.02))
+	c.draw_circle(at, k, Color(0.6, 0.9, 1.15, 0.28))
+	c.draw_arc(at, k, 0, TAU, 32, Color(0.9, 1.4, 1.7, 0.95), maxf(1.8, r * 0.09))
+	c.draw_arc(at, k * 0.8, 0.3, 1.5, 12, Color(1.5, 0.8, 1.4, 0.7), maxf(1.5, r * 0.08))
+	c.draw_circle(at + Vector2(-0.38, -0.4) * k, k * 0.17, Color(1.6, 1.6, 1.6, 0.95))
+
+
+static func egg(c: CanvasItem, at: Vector2) -> void:
+	c.draw_circle(at, 12.5, INK)
+	for q: Vector2 in [Vector2(-9, 3), Vector2(8, 5), Vector2(4, -8)]:
+		c.draw_circle(at + q, 8.5, INK)
+	for q: Vector2 in [Vector2(-9, 3), Vector2(8, 5), Vector2(4, -8)]:
+		c.draw_circle(at + q, 6.2, Color("fffaf0"))
+	c.draw_circle(at, 10.5, Color("fffaf0"))
+	c.draw_circle(at, 5.5, Color("ffb52e"))
+	c.draw_circle(at + Vector2(-1.6, -1.6), 1.7, Color("ffe7a0"))
 
 
 static func glove(c: CanvasItem, at: Vector2) -> void:
