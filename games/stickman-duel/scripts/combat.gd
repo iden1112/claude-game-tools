@@ -35,6 +35,14 @@ class Tether:
 	var t := 2.5
 	var tick := 0.0
 
+## 우산 필살기: 상대 머리 위를 따라다니며 비를 뿌리고, 끝에 벼락
+class Storm:
+	var who: Fighter
+	var p := Vector2.ZERO
+	var t := 3.0
+	var tick := 0.0
+	var struck := false
+
 class Beam:
 	var who: Fighter
 	var t := 0.75
@@ -51,6 +59,7 @@ var holes: Array[Hole] = []
 var beams: Array[Beam] = []
 var clouds: Array[Cloud] = []
 var tethers: Array[Tether] = []
+var storms: Array[Storm] = []
 var later: Array = []
 var time := 0.0
 
@@ -61,6 +70,7 @@ func clear() -> void:
 	beams.clear()
 	clouds.clear()
 	tethers.clear()
+	storms.clear()
 	later.clear()
 
 
@@ -489,13 +499,15 @@ func special(f: Fighter) -> void:
 			s.life = 1.8
 			sfx.play("boom", -4.0)
 		"umbrella":
-			# 높이 날아올라 천천히 활공
-			f.jump_lock = 0.2
-			f.set_vy(-1050)
-			f.jumps = 1
-			f.glide = 2.6
-			fx.puff(f.pos[Fighter.HIP] + Vector2(0, 40), 10, game.arena.dust)
-			sfx.play("jump")
+			# 상대 머리 위에 먹구름: 따라다니며 비를 퍼붓고 마지막에 벼락
+			f.start_swing(1.0)
+			var o := Storm.new()
+			o.who = f
+			o.p = e.pos[Fighter.HEAD] + Vector2(0, -290)
+			storms.append(o)
+			fx.puff(o.p, 12, Color("5d6478"))
+			fx.word(e.pos[Fighter.HEAD] + Vector2(0, -60), "폭우!", Color("8fd0ff"), 28)
+			sfx.play("hole", -4.0)
 		"yoyo":
 			var s := shoot(f, "orbit", f.aim, 0, 7)
 			s.r = 16
@@ -865,6 +877,44 @@ func step(h: float) -> void:
 			e.drain(11.0 * h)
 		if o.t <= 0.0:
 			clouds.remove_at(i)
+	for i in range(storms.size() - 1, -1, -1):
+		var o := storms[i]
+		o.t -= h
+		o.tick -= h
+		var f := o.who
+		var e := f.foe
+		var want := e.pos[Fighter.HEAD] + Vector2(0, -290)
+		o.p.x = move_toward(o.p.x, want.x, 470.0 * h)
+		o.p.y = lerpf(o.p.y, want.y, minf(1.0, 3.0 * h))
+		if o.t > 0.45 and o.tick <= 0.0:
+			o.tick = 0.04
+			var r := Shot.new()
+			r.kind = "rain"
+			r.who = f
+			r.p = o.p + Vector2(randf_range(-58, 58), 26)
+			r.v = Vector2(randf_range(-40, 40), 1250)
+			r.r = 5
+			r.dmg = 1.0
+			r.kb = 0
+			r.life = 0.9
+			shots.append(r)
+		if not o.struck and o.t <= 0.35:
+			o.struck = true
+			var top := game.arena.top_below(o.p.x, o.p.y + 30.0)
+			var hit := e.alive and e.burrow <= 0.0 and absf(e.pos[Fighter.NECK].x - o.p.x) < 95.0 and e.pos[Fighter.NECK].y > o.p.y
+			var end := Vector2(o.p.x, minf(top, o.p.y + 1100.0))
+			if hit:
+				end = e.pos[Fighter.NECK]
+			game.fx.bolt(o.p + Vector2(0, 20), end, Color(2.0, 2.2, 2.8), 9.0, 0.35)
+			game.fx.flash(end, 90, Color(2.4, 2.4, 2.8), 0.15)
+			game.shake(10)
+			game.sfx.play("zap")
+			if hit:
+				e.hurt(13.0, Vector2(signf(e.pos[Fighter.NECK].x - o.p.x) * 200.0, -420), end)
+				e.stun = maxf(e.stun, 0.7)
+				game.fx.word(e.pos[Fighter.HEAD] + Vector2(0, -50), "벼락!", Color("fff27a"), 30)
+		if o.t <= 0.0 or not f.alive:
+			storms.remove_at(i)
 	for i in range(tethers.size() - 1, -1, -1):
 		var o := tethers[i]
 		o.t -= h
@@ -1037,6 +1087,9 @@ func _step_shot(s: Shot, h: float) -> bool:
 				return true
 			"flame":
 				return true
+			"rain":
+				game.fx.sparks(s.p, Vector2(0, -1), 2, Color(1.0, 1.6, 2.2), 160)
+				return true
 			"bunny":
 				s.v.x = -s.v.x
 				s.p.x += signf(s.v.x) * 8.0
@@ -1151,6 +1204,14 @@ func _land(s: Shot, e: Fighter, head: bool) -> bool:
 		"shard":
 			e.slow = 1.3
 			game.fx.chips(s.p, 8, Color("c8f6ff"))
+		"rain":
+			# 빗방울은 조용히 깎고 발을 무겁게 함
+			if e.invuln <= 0.0:
+				e.drain(s.dmg)
+				e.slow = maxf(e.slow, 0.4)
+				e.push(Vector2(0, 160))
+			game.fx.sparks(s.p, Vector2(0, -1), 2, Color(1.0, 1.6, 2.2), 180)
+			return true
 		"bubble":
 			_pop(s)
 		"trap":
@@ -1184,6 +1245,14 @@ func _draw() -> void:
 		for i in 5:
 			var u := fposmod(time * 0.7 + i * 0.23, 1.0)
 			draw_circle(o.p + Vector2(sin(i * 2.1) * 55, 30 - u * 75), 4.0 * sin(u * PI) * k, Color(0.9, 1.7, 0.4, 0.8))
+	for o in storms:
+		var k := minf(1.0, minf(o.t * 3.0, (3.0 - o.t) * 6.0 + 0.1))
+		var lit := 1.0 + (1.2 if fmod(time, 0.9) < 0.06 or (o.t < 0.55 and o.t > 0.35 and fmod(time, 0.1) < 0.05) else 0.0)
+		for i in 7:
+			var q := Vector2(-66 + i * 22, sin(i * 1.7 + time * 2.0) * 6.0 - (14.0 if i % 2 == 1 else 0.0))
+			draw_circle(o.p + q * k, (30.0 - absf(i - 3) * 3.0) * k, Color(0.22 * lit, 0.24 * lit, 0.32 * lit, 0.95))
+		for i in 5:
+			draw_circle(o.p + Vector2(-48 + i * 24, -18) * k, 20.0 * k, Color(0.36 * lit, 0.38 * lit, 0.48 * lit, 0.9))
 	for o in holes:
 		var k := minf(1.0, minf(o.t * 3.0, (2.3 - o.t) * 4.0 + 0.05))
 		for i in 5:
@@ -1236,6 +1305,8 @@ func _draw() -> void:
 			"bolt":
 				draw_line(Vector2(-38, 0), Vector2.ZERO, Color(2.2, 0.4, 1.1, 0.5), 12)
 				draw_line(Vector2(-34, 0), Vector2.ZERO, Color(2.8, 1.6, 2.2), 5)
+			"rain":
+				draw_line(Vector2(-22, 0), Vector2.ZERO, Color(0.8, 1.4, 2.0, 0.75), 2.5)
 			"shard":
 				draw_colored_polygon(PackedVector2Array([Vector2(-24, 0), Vector2(0, -8), Vector2(18, 0), Vector2(0, 8)]), Color(0.9, 1.7, 2.0))
 				draw_colored_polygon(PackedVector2Array([Vector2(-18, 1), Vector2(16, 1), Vector2(0, 6)]), Color("6cc3e6"))

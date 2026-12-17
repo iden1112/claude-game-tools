@@ -65,15 +65,19 @@ func _sim() -> void:
 	# --part=k/N: 여러 프로그램이 나눠서 돌릴 때 이 몫만
 	var part := 0
 	var parts := 1
+	# --only=무기id: 그 무기가 나오는 경기만
+	var only := -1
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--part="):
 			var kv := arg.substr(7).split("/")
 			part = int(kv[0])
 			parts = int(kv[1])
+		elif arg.begins_with("--only="):
+			only = Weapons.index_of(arg.substr(7))
 	var k := -1
 	for a in n:
 		for b in n:
-			if a == b:
+			if a == b or (only >= 0 and a != only and b != only):
 				continue
 			k += 1
 			if k % parts != part:

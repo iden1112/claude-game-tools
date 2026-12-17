@@ -34,7 +34,7 @@ const DATA: Array[Dictionary] = [
 	{"id": "sniper", "name": "저격총", "kind": "ranged", "len": 72.0, "dmg": 18.0, "kb": 480.0, "cd": 1.6, "dur": 0.2, "sp": "조준 사격", "sp_cd": 6.5, "rng": 620.0, "col": Color("a8e08c")},
 	{"id": "bubble", "name": "비눗방울 총", "kind": "ranged", "len": 46.0, "dmg": 8.5, "kb": 200.0, "cd": 0.48, "dur": 0.2, "sp": "거대 방울", "sp_cd": 6.0, "rng": 380.0, "col": Color("a6e8ff")},
 	{"id": "trident", "name": "삼지창", "kind": "thrust", "len": 106.0, "dmg": 18.0, "kb": 430.0, "cd": 0.52, "dur": 0.27, "sp": "해일", "sp_cd": 5.5, "rng": 155.0, "col": Color("5fd4ff")},
-	{"id": "umbrella", "name": "우산", "kind": "melee", "len": 78.0, "dmg": 15.0, "kb": 380.0, "cd": 0.4, "dur": 0.23, "sp": "우산 비행", "sp_cd": 5.0, "rng": 115.0, "col": Color("ffb0d8")},
+	{"id": "umbrella", "name": "우산", "kind": "melee", "len": 78.0, "dmg": 15.0, "kb": 380.0, "cd": 0.4, "dur": 0.23, "sp": "폭우 구름", "sp_cd": 6.0, "rng": 115.0, "col": Color("ffb0d8")},
 	{"id": "yoyo", "name": "요요", "kind": "ranged", "len": 20.0, "dmg": 9.0, "kb": 320.0, "cd": 0.5, "dur": 0.2, "sp": "요요 궤도", "sp_cd": 5.5, "rng": 300.0, "col": Color("ff6b6b")},
 	{"id": "magnet", "name": "자석", "kind": "ranged", "len": 40.0, "dmg": 8.0, "kb": 460.0, "cd": 0.55, "dur": 0.2, "sp": "무기 압수", "sp_cd": 7.0, "rng": 360.0, "col": Color("ff5a5a")},
 	{"id": "clock", "name": "회중시계", "kind": "ranged", "len": 24.0, "dmg": 9.0, "kb": 260.0, "cd": 0.5, "dur": 0.2, "sp": "시간 정지", "sp_cd": 8.0, "rng": 420.0, "col": Color("ffd76a")},
