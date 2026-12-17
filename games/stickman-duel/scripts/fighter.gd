@@ -88,6 +88,10 @@ var invuln := 0.0    # 무적
 var burrow := 0.0    # 땅속
 var charmed := 0.0   # 매혹: 상대에게 걸어감
 var rooted := 0.0    # 거미줄에 묶임
+var rage := 0.0      # 쌍절곤 광폭화
+var gravflip := 0.0  # 중력 반전
+var sleep := 0.0     # 잠듦 (맞으면 깸)
+var grind := 0.0     # 전기톱 폭주 돌진
 var phase := 0.0
 var time := 0.0
 var trail: Array[Vector2] = []
@@ -127,6 +131,11 @@ func push(v: Vector2) -> void:
 		prev[i] -= v * H
 
 
+func set_vx(v: float) -> void:
+	for i in 12:
+		prev[i].x = pos[i].x - v * H
+
+
 func set_vy(v: float) -> void:
 	for i in 12:
 		prev[i].y = pos[i].y - v * H
@@ -152,7 +161,7 @@ func muzzle() -> Vector2:
 
 
 func can_act() -> bool:
-	return alive and stun <= 0.0 and frozen <= 0.0 and timestop <= 0.0 and burrow <= 0.0
+	return alive and stun <= 0.0 and frozen <= 0.0 and timestop <= 0.0 and burrow <= 0.0 and sleep <= 0.0
 
 
 func _pull(i: int, t: Vector2, k: float) -> void:
@@ -165,7 +174,7 @@ func _pull(i: int, t: Vector2, k: float) -> void:
 func step() -> void:
 	time += H
 	var ar := game.arena
-	for n in ["stun", "slow", "frozen", "flash", "cd", "sp_cd", "hit_cd", "clash_cd", "lava_cd", "jump_lock", "whirl", "wall_t", "wall_lock", "burn", "counter", "bonk", "confused", "dagger", "glide", "disarm", "timestop", "invuln", "burrow", "charmed", "rooted"]:
+	for n in ["stun", "slow", "frozen", "flash", "cd", "sp_cd", "hit_cd", "clash_cd", "lava_cd", "jump_lock", "whirl", "wall_t", "wall_lock", "burn", "counter", "bonk", "confused", "dagger", "glide", "disarm", "timestop", "invuln", "burrow", "charmed", "rooted", "rage", "gravflip", "sleep", "grind"]:
 		var v: float = get(n)
 		if v > 0.0:
 			set(n, maxf(0.0, v - H))
@@ -179,7 +188,7 @@ func step() -> void:
 		old = pos.duplicate()
 		return
 	recoil = move_toward(recoil, 0.0, 5.0 * H)
-	var want := 0.0 if not alive else (0.05 if stun > 0.0 or frozen > 0.0 else 1.0)
+	var want := 0.0 if not alive else (0.05 if stun > 0.0 or frozen > 0.0 or sleep > 0.0 else 1.0)
 	muscle = want if want < muscle else move_toward(muscle, want, 4.5 * H)
 	old = pos.duplicate()
 
@@ -187,6 +196,8 @@ func step() -> void:
 	var grav := 1900.0 * ar.grav * H * H
 	if dash > 0.0:
 		grav = 0.0
+	elif gravflip > 0.0:
+		grav *= -0.8
 	var damp := 0.985 if frozen > 0.0 else 0.9988
 	for i in 12:
 		var v := ((pos[i] - prev[i]) * damp).limit_length(15.0)
@@ -226,7 +237,7 @@ func step() -> void:
 func _find_ground(ar: Arena) -> void:
 	grounded = false
 	plat = null
-	if not alive or muscle < 0.3 or jump_lock > 0.0 or dash > 0.0:
+	if not alive or muscle < 0.3 or jump_lock > 0.0 or dash > 0.0 or gravflip > 0.0:
 		return
 	var hip := pos[HIP]
 	var vy := (pos[HIP].y - prev[HIP].y) / H
@@ -377,7 +388,7 @@ func _control(ar: Arena) -> void:
 			sp_cd = w["sp_cd"]
 			game.combat.special(self)
 		elif atk and cd <= 0.0 and armed and whirl <= 0.0:
-			cd = w["cd"]
+			cd = w["cd"] * (0.5 if rage > 0.0 else 1.0)
 			game.combat.attack(self)
 	if not can:
 		whirl = 0.0
@@ -456,7 +467,7 @@ func _pose() -> void:
 		_pull(HL, sh + Vector2.from_angle(dagger_ang()) * 36.0, 0.5)
 	elif leaning:
 		_pull(HL, pos[NECK] + Vector2(wall * 14, -14), 0.35)
-	elif w["id"] in ["hammer", "bat", "spear", "shotgun", "rocket", "bow", "scythe", "flame", "minigun", "katana", "guitar", "fish", "sniper", "trident", "drill"]:
+	elif w["id"] in ["hammer", "bat", "spear", "shotgun", "rocket", "bow", "scythe", "flame", "minigun", "katana", "guitar", "fish", "sniper", "trident", "drill", "rod", "chainsaw"]:
 		var grip := pos[HR] + (pos[TIP] - pos[HR]).normalized() * (16.0 if w["id"] != "bow" else -12.0)
 		_pull(HL, grip, 0.35)
 	else:
@@ -548,6 +559,10 @@ func hurt(dmg: float, kb: Vector2, at: Vector2, head := false) -> void:
 		counter = 0.0
 		game.combat.counter_strike(self)
 		return
+	if sleep > 0.0:
+		sleep = 0.0
+		dmg *= 1.5
+		game.fx.word(pos[HEAD] + Vector2(0, -50), "깨움!", Color("8fffd0"), 26)
 	# 방패: 앞에서 오는 공격은 크게 줄임
 	if w["id"] == "shield" and armed and disarm <= 0.0 and can_act() and kb.x * face < -1.0:
 		dmg *= 0.35
@@ -690,6 +705,19 @@ func _draw_status(c: CanvasItem) -> void:
 	if timestop > 0.0:
 		c.draw_arc(mid, 70, -PI * 0.5, -PI * 0.5 + TAU * timestop / 1.6, 40, Color(2.0, 1.8, 1.2, 0.8), 5)
 		Weapons.gear(c, top, time)
+	if rage > 0.0:
+		var k := 0.5 + 0.5 * sin(time * 25.0)
+		c.draw_arc(mid, 66 + k * 6, 0, TAU, 32, Color(2.4, 0.5, 0.3, 0.35 + 0.25 * k), 6)
+	if gravflip > 0.0:
+		for i in 3:
+			var q := mid + Vector2((i - 1) * 26, 40 - fmod(time * 160.0 + i * 20.0, 90.0))
+			Weapons._pg(c, PackedVector2Array([q + Vector2(-8, 4), q + Vector2(0, -6), q + Vector2(8, 4)]), Color(1.6, 1.2, 2.6, 0.8), 0.0)
+	if sleep > 0.0:
+		for i in 3:
+			var u := fmod(time * 0.8 + i / 3.0, 1.0)
+			var q := pos[HEAD] + Vector2(16 + u * 24, -20 - u * 40)
+			var z := 5.0 + u * 5.0
+			c.draw_polyline(PackedVector2Array([q + Vector2(-z, -z), q + Vector2(z, -z), q + Vector2(-z, z), q + Vector2(z, z)]), Color(1.6, 2.0, 2.4, 1.0 - u), 2.5)
 	if rooted > 0.0:
 		Weapons.web(c, mid, 58, minf(1.0, rooted * 2.0))
 	if disarm > 0.0:

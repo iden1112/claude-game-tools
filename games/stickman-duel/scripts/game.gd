@@ -282,6 +282,13 @@ func _contacts() -> void:
 		var e := f.foe
 		if not f.alive or not f.armed or not e.alive or f.disarm > 0.0 or f.burrow > 0.0 or e.burrow > 0.0:
 			continue
+		# 전기톱 폭주 돌진: 붙어 있는 동안 여러 번 갈아버림
+		if f.grind > 0.0 and f.can_act():
+			var gq := (e.pos[Fighter.NECK] + e.pos[Fighter.HIP]) * 0.5
+			if f.hit_cd <= 0.0 and gq.distance_to(f.pos[Fighter.TIP]) < 70:
+				f.hit_cd = 0.08
+				e.hurt(4.5, Vector2(signf(f.dash_v.x) * 160, -140), gq)
+				fx.sparks(f.pos[Fighter.TIP], Vector2.UP, 8, Color(2.4, 1.6, 0.6))
 		if f.dash > 0.0 and f.dash_dmg > 0.0:
 			var q := (e.pos[Fighter.NECK] + e.pos[Fighter.HIP]) * 0.5
 			if q.distance_to((f.pos[Fighter.NECK] + f.pos[Fighter.HIP]) * 0.5) < 52:
@@ -340,6 +347,8 @@ func _contacts() -> void:
 			m = maxf(m, 0.8) * f.power if act else m * 0.45
 			if f.whirl > 0.0:
 				m = 0.55
+			if f.rage > 0.0:
+				m *= 1.4
 			f.hit_cd = 0.3 if f.whirl > 0.0 else 0.45
 			var dir := (v.normalized() * 0.45 + Vector2.from_angle(f.aim) * 0.7 + Vector2(0, -0.38)).normalized()
 			var hp0 := e.hp

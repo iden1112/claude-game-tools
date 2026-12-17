@@ -45,6 +45,14 @@ const DATA: Array[Dictionary] = [
 	{"id": "web", "name": "거미줄 발사기", "kind": "ranged", "len": 36.0, "dmg": 6.0, "kb": 160.0, "cd": 0.5, "dur": 0.2, "sp": "거미줄 그물", "sp_cd": 6.0, "rng": 380.0, "col": Color("e8e8f0")},
 	{"id": "megaphone", "name": "확성기", "kind": "ranged", "len": 44.0, "dmg": 6.0, "kb": 620.0, "cd": 0.55, "dur": 0.2, "sp": "고함", "sp_cd": 6.0, "rng": 250.0, "col": Color("fff06a")},
 	{"id": "chicken", "name": "고무 닭", "kind": "melee", "len": 62.0, "dmg": 11.0, "kb": 380.0, "cd": 0.26, "dur": 0.17, "sp": "꼬꼬댁!", "sp_cd": 6.5, "rng": 108.0, "col": Color("ffd84a")},
+	{"id": "rod", "name": "낚싯대", "kind": "ranged", "len": 70.0, "dmg": 11.0, "kb": 380.0, "cd": 0.6, "dur": 0.2, "sp": "월척!", "sp_cd": 5.5, "rng": 380.0, "col": Color("8fd0ff")},
+	{"id": "nunchaku", "name": "쌍절곤", "kind": "melee", "len": 60.0, "dmg": 12.0, "kb": 360.0, "cd": 0.24, "dur": 0.16, "sp": "광폭화", "sp_cd": 7.0, "rng": 105.0, "col": Color("ffb04a")},
+	{"id": "gravity", "name": "중력 지팡이", "kind": "ranged", "len": 70.0, "dmg": 10.0, "kb": 300.0, "cd": 0.55, "dur": 0.2, "sp": "중력 반전", "sp_cd": 7.0, "rng": 420.0, "col": Color("a98bff")},
+	{"id": "flute", "name": "피리", "kind": "ranged", "len": 50.0, "dmg": 9.0, "kb": 220.0, "cd": 0.42, "dur": 0.2, "sp": "자장가", "sp_cd": 7.5, "rng": 420.0, "col": Color("8fffd0")},
+	{"id": "banana", "name": "바나나", "kind": "ranged", "len": 20.0, "dmg": 11.0, "kb": 300.0, "cd": 0.7, "dur": 0.2, "sp": "바나나 폭풍", "sp_cd": 6.0, "rng": 380.0, "col": Color("ffe14a")},
+	{"id": "hat", "name": "마법 모자", "kind": "ranged", "len": 34.0, "dmg": 9.0, "kb": 260.0, "cd": 0.5, "dur": 0.2, "sp": "토끼 소환", "sp_cd": 6.0, "rng": 450.0, "col": Color("c79bff")},
+	{"id": "chainsaw", "name": "전기톱", "kind": "thrust", "len": 78.0, "dmg": 9.0, "kb": 220.0, "cd": 0.2, "dur": 0.16, "sp": "폭주 돌진", "sp_cd": 5.0, "rng": 115.0, "col": Color("ff8a3c")},
+	{"id": "vampire", "name": "흡혈 지팡이", "kind": "ranged", "len": 70.0, "dmg": 9.0, "kb": 240.0, "cd": 0.5, "dur": 0.2, "sp": "생명 흡수", "sp_cd": 7.0, "rng": 400.0, "col": Color("ff4a6a")},
 ]
 
 const INK := Color("1c1c2e")
@@ -361,6 +369,54 @@ static func paint(c: CanvasItem, id: String, t: float) -> void:
 			_pg(c, _v([66, -4, 76, -1, 66, 2]), Color("f08a2c"), 1.6)
 			_pg(c, _v([54, -10, 57, -17, 60, -11, 63, -17, 66, -10]), Color("e8433f"), 1.6)
 			c.draw_circle(Vector2(62, -5), 2, INK)
+		"rod":
+			_ln(c, -20, 0, 70, 0, INK, 6)
+			_ln(c, -20, 0, 70, 0, WOOD, 3.5)
+			_ln(c, -20, 0, 6, 0, Color("3c4457"), 5)
+			c.draw_circle(Vector2(8, 8), 7, INK)
+			c.draw_circle(Vector2(8, 8), 5, STEEL_D)
+			c.draw_line(Vector2(70, 0), Vector2(74, 18), Color(1, 1, 1, 0.8), 1.4)
+			c.draw_circle(Vector2(74, 22), 4.5, Color("e8433f"))
+		"nunchaku":
+			_ln(c, -4, 0, 28, 0, INK, 9)
+			_ln(c, -4, 0, 28, 0, Color("e0a24a"), 5.5)
+			var b2 := Vector2(28, 0) + Vector2.from_angle(0.5 * sin(t * 8.0)) * 7.0
+			c.draw_line(Vector2(28, 0), b2, STEEL_D, 2.5)
+			var e2 := b2 + Vector2.from_angle(0.6 * sin(t * 8.0) + 0.2) * 30.0
+			_ln(c, b2.x, b2.y, e2.x, e2.y, INK, 9)
+			_ln(c, b2.x, b2.y, e2.x, e2.y, Color("e0a24a"), 5.5)
+		"gravity":
+			_staff(c, Color("4b3a8a"))
+			c.draw_circle(Vector2(68, 0), 13, INK)
+			c.draw_circle(Vector2(68, 0), 11, Color("6a4fc8"))
+			for k in 2:
+				var y := fposmod(t * 30.0 + k * 10.0, 20.0) - 10.0
+				_pg(c, _v([62, -y, 68, -y - 6, 74, -y]), Color(1.6, 1.3, 2.4), 0.0)
+		"flute":
+			_ln(c, -6, 0, 50, 0, INK, 8)
+			_ln(c, -6, 0, 50, 0, Color("7fe0c0"), 5)
+			for x: float in [14.0, 22.0, 30.0, 38.0]:
+				c.draw_circle(Vector2(x, 0), 1.8, INK)
+			_ln(c, 46, 0, 50, 0, GOLD, 6)
+		"banana":
+			banana(c, Vector2(12, 0), 0.0)
+		"hat":
+			tophat(c, Vector2(18, 0), 0.0)
+			c.draw_circle(Vector2(36, -6 + sin(t * 4.0) * 2), 3, Color(2.0, 1.6, 2.4))
+		"chainsaw":
+			_pg(c, _v([-12, -10, 16, -10, 16, 10, -12, 10]), Color("ff8a3c"))
+			_pg(c, _v([-6, -10, 6, -10, 4, -17, -4, -17]), Color("3c4457"), 2.0)
+			_pg(c, _v([16, -7, 74, -7, 78, 0, 74, 7, 16, 7]), STEEL)
+			for i in 8:
+				var x := 18.0 + fposmod(i * 8.0 + t * 200.0, 58.0)
+				c.draw_circle(Vector2(x, -7), 2, INK)
+				c.draw_circle(Vector2(94.0 - x, 7), 2, INK)
+		"vampire":
+			_staff(c, Color("5a1a2e"))
+			for s: float in [-1.0, 1.0]:
+				_pg(c, _v([60, 0, 66, 18 * s, 58, 12 * s, 52, 20 * s]), Color("3c1c2c"), 2.0)
+			c.draw_circle(Vector2(66, 0), 8.5, INK)
+			c.draw_circle(Vector2(66, 0), 6.5, Color(2.0, 0.35, 0.5))
 
 
 ## at이 몸통 가운데, 머리는 +x 쪽
@@ -402,6 +458,41 @@ static func yoyo(c: CanvasItem, at: Vector2, t: float) -> void:
 	c.draw_circle(at, 9.5, Color("ff5d6c"))
 	c.draw_arc(at, 6, t * 12.0, t * 12.0 + 4.0, 10, Color.WHITE, 2.5)
 	c.draw_circle(at, 2.5, INK)
+
+
+static func banana(c: CanvasItem, at: Vector2, rot: float, flat := 1.0) -> void:
+	var p := PackedVector2Array()
+	for i in 9:
+		p.append(Vector2.from_angle(lerpf(0.3, PI - 0.3, i / 8.0)) * Vector2(16, 16 * flat))
+	for i in 9:
+		p.append(Vector2.from_angle(lerpf(PI - 0.3, 0.3, i / 8.0)) * Vector2(10, 9 * flat) + Vector2(0, 3 * flat))
+	for i in p.size():
+		p[i] = at + p[i].rotated(rot)
+	_pg(c, p, Color("ffe14a"), 2.0)
+	c.draw_circle(at + Vector2(-15, 4 * flat).rotated(rot), 2.5, Color("5a4020"))
+
+
+static func tophat(c: CanvasItem, at: Vector2, rot: float) -> void:
+	var r := Vector2.from_angle(rot)
+	var u := r.orthogonal()
+	var q := func(x: float, y: float) -> Vector2: return at + r * x + u * y
+	_pg(c, PackedVector2Array([q.call(-8, -22), q.call(-3, -22), q.call(-3, 22), q.call(-8, 22)]), Color("2a2438"), 2.0)
+	_pg(c, PackedVector2Array([q.call(-3, -14), q.call(22, -13), q.call(22, 13), q.call(-3, 14)]), Color("2a2438"), 2.0)
+	c.draw_colored_polygon(PackedVector2Array([q.call(1, -14), q.call(7, -14), q.call(7, 14), q.call(1, 14)]), Color("e8433f"))
+
+
+static func bunny(c: CanvasItem, at: Vector2, t: float) -> void:
+	for s: float in [-1.0, 1.0]:
+		var e := PackedVector2Array()
+		for i in 10:
+			var a := TAU * i / 10.0
+			e.append(at + Vector2(s * 6 + cos(a) * 4, -18 + sin(a) * 11).rotated(s * 0.15 + sin(t * 10.0) * 0.08))
+		_pg(c, e, Color("fff6fb"), 2.0)
+	c.draw_circle(at, 12, INK)
+	c.draw_circle(at, 10, Color("fff6fb"))
+	c.draw_circle(at + Vector2(-4, -2), 1.8, INK)
+	c.draw_circle(at + Vector2(4, -2), 1.8, INK)
+	c.draw_circle(at + Vector2(0, 2), 2, Color("ff8ab8"))
 
 
 ## 수리검 쓰는 사람의 왼손 단검 (손잡이가 원점, +x가 칼끝)
