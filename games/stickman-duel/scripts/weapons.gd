@@ -30,7 +30,7 @@ const DATA: Array[Dictionary] = [
 	{"id": "pan", "name": "프라이팬", "kind": "melee", "len": 66.0, "dmg": 21.0, "kb": 720.0, "cd": 0.4, "dur": 0.23, "sp": "프라이팬 강타", "sp_cd": 5.0, "rng": 105.0, "col": Color("ffe08a")},
 	{"id": "guitar", "name": "전기 기타", "kind": "melee", "len": 82.0, "dmg": 25.0, "kb": 600.0, "cd": 0.5, "dur": 0.27, "sp": "혼돈의 연주", "sp_cd": 5.0, "rng": 118.0, "col": Color("ff7ad9")},
 	{"id": "fish", "name": "참치", "kind": "melee", "len": 86.0, "dmg": 23.0, "kb": 800.0, "cd": 0.56, "dur": 0.28, "sp": "물고기 떼", "sp_cd": 5.5, "rng": 120.0, "col": Color("7cc4ff")},
-	{"id": "shuriken", "name": "수리검", "kind": "ranged", "len": 18.0, "dmg": 6.0, "kb": 160.0, "cd": 0.42, "dur": 0.2, "sp": "연막 은신", "sp_cd": 5.0, "rng": 400.0, "col": Color("b8c8e6")},
+	{"id": "shuriken", "name": "수리검", "kind": "ranged", "len": 18.0, "dmg": 6.0, "kb": 160.0, "cd": 0.42, "dur": 0.2, "sp": "단검 베기", "sp_cd": 3.8, "rng": 400.0, "col": Color("b8c8e6")},
 	{"id": "sniper", "name": "저격총", "kind": "ranged", "len": 72.0, "dmg": 18.0, "kb": 480.0, "cd": 1.6, "dur": 0.2, "sp": "조준 사격", "sp_cd": 6.5, "rng": 620.0, "col": Color("a8e08c")},
 	{"id": "bubble", "name": "비눗방울 총", "kind": "ranged", "len": 46.0, "dmg": 8.5, "kb": 200.0, "cd": 0.48, "dur": 0.2, "sp": "거대 방울", "sp_cd": 6.0, "rng": 380.0, "col": Color("a6e8ff")},
 	{"id": "trident", "name": "삼지창", "kind": "thrust", "len": 106.0, "dmg": 18.0, "kb": 430.0, "cd": 0.52, "dur": 0.27, "sp": "해일", "sp_cd": 5.5, "rng": 155.0, "col": Color("5fd4ff")},
@@ -402,6 +402,16 @@ static func yoyo(c: CanvasItem, at: Vector2, t: float) -> void:
 	c.draw_circle(at, 9.5, Color("ff5d6c"))
 	c.draw_arc(at, 6, t * 12.0, t * 12.0 + 4.0, 10, Color.WHITE, 2.5)
 	c.draw_circle(at, 2.5, INK)
+
+
+## 수리검 쓰는 사람의 왼손 단검 (손잡이가 원점, +x가 칼끝)
+static func dagger(c: CanvasItem) -> void:
+	_ln(c, -6, 0, 6, 0, INK, 7)
+	_ln(c, -6, 0, 6, 0, Color("3c4457"), 4)
+	_ln(c, 7, -7, 7, 7, INK, 5)
+	_ln(c, 7, -7, 7, 7, GOLD, 2.5)
+	_pg(c, _v([9, -4, 34, -3, 42, 0, 34, 3, 9, 4]), STEEL, 2.0)
+	c.draw_line(Vector2(11, -1), Vector2(36, -0.5), Color("f4f8ff"), 1.4)
 
 
 static func gear(c: CanvasItem, at: Vector2, rot: float) -> void:

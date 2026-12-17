@@ -421,11 +421,12 @@ func special(f: Fighter) -> void:
 						s.life = 1.5
 						sfx.play("jump", -6.0))
 		"shuriken":
-			# 연막을 터뜨리고 거의 투명해짐
-			fx.puff(f.pos[Fighter.NECK], 22, Color("8a8fa0"))
-			fx.puff(f.pos[Fighter.HIP], 14, Color("8a8fa0"))
-			f.invis = 2.4
-			sfx.play("warp", -4.0)
+			# 왼손 단검으로 뛰어들며 크게 벰
+			f.dagger = Fighter.DAGGER_T
+			f.dagger_hit = true
+			f.push(Vector2(d.x * 620, -120))
+			fx.puff(f.pos[Fighter.HIP], 8, Color("d8dce8"))
+			sfx.play("dash")
 		"sniper":
 			fx.ring(e.pos[Fighter.NECK], 60, Color(2.3, 0.5, 0.4), 0.45)
 			sfx.play("tick")
@@ -525,10 +526,13 @@ func special(f: Fighter) -> void:
 			fx.chips(f.pos[Fighter.HEAD], 14, Color("fffaf0"))
 			fx.word(f.pos[Fighter.HEAD] + Vector2(0, -64), "꼬끼오!!", Color("ffd84a"), 30)
 			sfx.play("pick", 2.0)
+			# 매혹: 공격과 필살기를 못 쓰고 닭 주인에게 걸어옴
 			if e.alive and e.burrow <= 0.0 and f.pos[Fighter.NECK].distance_to(e.pos[Fighter.NECK]) < 420:
-				e.feared = 1.6
+				e.charmed = 2.0
 				e.whirl = 0.0
-				fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "으악!", Color("8fd8ff"), 26)
+				e.dagger = 0.0
+				e.counter = 0.0
+				fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "매혹!", Color("ff8ad8"), 28)
 		"bubble":
 			var s := shoot(f, "trap", f.aim, 430, 12)
 			s.r = 38
@@ -1113,7 +1117,7 @@ func _draw() -> void:
 				draw_set_transform(s.p, 0.0, Vector2(1.0 if s.v.x >= 0.0 else -1.0, 1.0))
 				var fade := clampf((s.life - s.age) * 3.0, 0.0, 1.0)
 				var wp := PackedVector2Array([Vector2(-90, 48)])
-				for i in 13:
+				for i in range(1, 13):
 					var u := i / 12.0
 					wp.append(Vector2(lerpf(-90, 50, u), 48 - sin(u * PI * 0.85) * 120 - sin(time * 10.0 + i) * 4))
 				wp.append(Vector2(64, -40))

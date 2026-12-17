@@ -290,6 +290,17 @@ func _contacts() -> void:
 				f.dash = 0.01
 				e.hurt(dm, f.dash_v.normalized() * 800 + Vector2(0, -320), q)
 				continue
+		# 수리검 필살기: 왼손 단검
+		if f.dagger > 0.0 and f.dagger_hit and f.can_act():
+			var dt := f.dagger_tip()
+			for q: Vector2 in [dt, f.pos[Fighter.HL].lerp(dt, 0.5)]:
+				var dn := e.near(q)
+				if dn.x < 10.0:
+					f.dagger_hit = false
+					var dk := (Vector2.from_angle(f.aim) + Vector2(0, -0.45)).normalized()
+					e.hurt(18, dk * 560, q, dn.y > 0.5)
+					fx.sparks(q, dk, 10, Color(2.2, 2.3, 2.6))
+					break
 		if f.w["kind"] == "ranged" or not f.can_act():
 			continue
 		var tip := f.pos[Fighter.TIP]

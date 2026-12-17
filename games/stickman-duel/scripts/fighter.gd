@@ -79,13 +79,14 @@ var burn := 0.0
 var counter := 0.0   # 카타나 반격 자세
 var bonk := 0.0      # 프라이팬: 다음 한 방이 기절
 var confused := 0.0  # 좌우 조작 반대
-var invis := 0.0     # 은신
+var dagger := 0.0    # 수리검: 왼손 단검 휘두르는 중
+var dagger_hit := false
 var glide := 0.0     # 우산 활공
 var disarm := 0.0    # 무기 압수
 var timestop := 0.0  # 시간 정지
 var invuln := 0.0    # 무적
 var burrow := 0.0    # 땅속
-var feared := 0.0    # 겁먹고 도망
+var charmed := 0.0   # 매혹: 상대에게 걸어감
 var rooted := 0.0    # 거미줄에 묶임
 var phase := 0.0
 var time := 0.0
@@ -164,7 +165,7 @@ func _pull(i: int, t: Vector2, k: float) -> void:
 func step() -> void:
 	time += H
 	var ar := game.arena
-	for n in ["stun", "slow", "frozen", "flash", "cd", "sp_cd", "hit_cd", "clash_cd", "lava_cd", "jump_lock", "whirl", "wall_t", "wall_lock", "burn", "counter", "bonk", "confused", "invis", "glide", "disarm", "timestop", "invuln", "burrow", "feared", "rooted"]:
+	for n in ["stun", "slow", "frozen", "flash", "cd", "sp_cd", "hit_cd", "clash_cd", "lava_cd", "jump_lock", "whirl", "wall_t", "wall_lock", "burn", "counter", "bonk", "confused", "dagger", "glide", "disarm", "timestop", "invuln", "burrow", "charmed", "rooted"]:
 		var v: float = get(n)
 		if v > 0.0:
 			set(n, maxf(0.0, v - H))
@@ -266,8 +267,7 @@ func _find_wall(ar: Arena) -> void:
 func _control(ar: Arena) -> void:
 	var hip := pos[HIP]
 	var can := can_act()
-	# 상대가 은신 중이면 조준이 따라가지 않음
-	if foe and foe.alive and foe.invis <= 0.0:
+	if foe and foe.alive:
 		var d := foe.pos[NECK] - pos[NECK]
 		if absf(d.x) > 12.0:
 			face = signf(d.x)
@@ -282,9 +282,9 @@ func _control(ar: Arena) -> void:
 	var mx := -ix if confused > 0.0 else ix
 	if rooted > 0.0:
 		mx = 0
-	if feared > 0.0 and foe:
-		mx = int(signf(pos[HIP].x - foe.pos[HIP].x))
-		if mx == 0 or (grounded and ar.top_below(pos[HIP].x + mx * 55.0, pos[HIP].y) > 9000.0):
+	if charmed > 0.0 and foe:
+		mx = int(signf(foe.pos[HIP].x - pos[HIP].x))
+		if absf(foe.pos[HIP].x - pos[HIP].x) < 50.0 or (grounded and ar.top_below(pos[HIP].x + mx * 55.0, pos[HIP].y) > 9000.0):
 			mx = 0
 	var target := (mx if wall_lock <= 0.0 else -wall_side) * SPEED * (0.5 if slow > 0.0 else 1.0)
 	var acc := 0.09 if grounded else 0.035
@@ -372,7 +372,7 @@ func _control(ar: Arena) -> void:
 		if can:
 			game.combat.shockwave(self, Vector2(hip.x, plat.rect.position.y))
 	# 공격
-	if can and game.state != Game.S.ROLL and disarm <= 0.0 and feared <= 0.0 and counter <= 0.0:
+	if can and game.state != Game.S.ROLL and disarm <= 0.0 and charmed <= 0.0 and counter <= 0.0:
 		if sp and sp_cd <= 0.0 and armed:
 			sp_cd = w["sp_cd"]
 			game.combat.special(self)
@@ -451,7 +451,10 @@ func _pose() -> void:
 	elif sw >= 0.0 or whirl > 0.0:
 		_pull(TIP, pos[HR] + Vector2.from_angle(ang) * ln, 0.42)
 	# 반대쪽 팔
-	if leaning:
+	if dagger > 0.0:
+		# 수리검 필살기: 왼손 단검을 크게 휘두름
+		_pull(HL, sh + Vector2.from_angle(dagger_ang()) * 36.0, 0.5)
+	elif leaning:
 		_pull(HL, pos[NECK] + Vector2(wall * 14, -14), 0.35)
 	elif w["id"] in ["hammer", "bat", "spear", "shotgun", "rocket", "bow", "scythe", "flame", "minigun", "katana", "guitar", "fish", "sniper", "trident", "drill"]:
 		var grip := pos[HR] + (pos[TIP] - pos[HR]).normalized() * (16.0 if w["id"] != "bow" else -12.0)
@@ -603,13 +606,6 @@ func draw(c: CanvasItem) -> void:
 	var body := color
 	if burrow > 0.0:
 		return
-	if invis > 0.0 and alive:
-		# 은신: 아른거리는 윤곽만
-		var ghost := Color(1, 1, 1, 0.1 + 0.06 * sin(time * 20.0))
-		for b: Array in BONES:
-			c.draw_line(pos[b[0]], pos[b[1]], ghost, 3.0)
-		c.draw_arc(pos[HEAD], 14, 0, TAU, 16, ghost, 3.0)
-		return
 	if timestop > 0.0:
 		body = color.lerp(Color("9a9aa8"), 0.65)
 	elif flash > 0.0:
@@ -629,6 +625,15 @@ func draw(c: CanvasItem) -> void:
 	# 뒤쪽 팔다리 → 몸통 → 앞쪽 팔다리
 	var back := body.darkened(0.28)
 	_limb(c, [NECK, EL, HL], back, 8.0)
+	if w["id"] == "shuriken" and disarm <= 0.0:
+		var dd := dagger_dir()
+		if dagger > 0.0:
+			var a0 := aim - face * 2.2
+			var a1 := dagger_ang()
+			c.draw_arc(pos[NECK] + Vector2(0, 4), 74, minf(a0, a1), maxf(a0, a1), 16, Color(1.6, 1.8, 2.2, 0.45), 10)
+		c.draw_set_transform_matrix(Transform2D(dd, Vector2(-dd.y, dd.x) * face, pos[HL]))
+		Weapons.dagger(c)
+		c.draw_set_transform_matrix(Transform2D.IDENTITY)
 	if w["id"] == "glove":
 		var g := (pos[HL] - pos[EL]).normalized()
 		c.draw_set_transform_matrix(Transform2D(g, Vector2(-g.y, g.x) * face, pos[HL]))
@@ -678,10 +683,10 @@ func _draw_status(c: CanvasItem) -> void:
 		for i in 3:
 			var q := top + Vector2.from_angle(time * 5.0 + TAU * i / 3.0) * Vector2(22, 7)
 			Weapons._pg(c, PackedVector2Array([q + Vector2(0, -7), q + Vector2(2, -2), q + Vector2(7, 0), q + Vector2(2, 2), q + Vector2(0, 7), q + Vector2(-2, 2), q + Vector2(-7, 0), q + Vector2(-2, -2)]), Color("ffe25a"), 1.5)
-	if feared > 0.0:
-		for s: float in [-1.0, 1.0]:
-			var q := pos[HEAD] + Vector2(s * 20, -6 + fmod(time * 60.0, 14.0))
-			c.draw_circle(q, 4, Color("8fd8ff"))
+	if charmed > 0.0:
+		for i in 3:
+			var u := fmod(time * 1.2 + i / 3.0, 1.0)
+			_heart(c, top + Vector2((i - 1) * 18 + sin(time * 6.0 + i) * 4, 10 - u * 40), 7.0 * (1.0 - u * 0.4), Color(2.0, 0.6, 1.0, 1.0 - u))
 	if timestop > 0.0:
 		c.draw_arc(mid, 70, -PI * 0.5, -PI * 0.5 + TAU * timestop / 1.6, 40, Color(2.0, 1.8, 1.2, 0.8), 5)
 		Weapons.gear(c, top, time)
@@ -700,6 +705,31 @@ func _draw_status(c: CanvasItem) -> void:
 		Weapons._pg(c, cp, Color("ff8cc6"), 3.0)
 		for i in 4:
 			c.draw_line(h, h + Vector2.from_angle(PI + PI * (i + 0.5) / 4.0) * Vector2(62, 34), Color("d9579b"), 2)
+
+
+const DAGGER_T := 0.3
+
+
+## 단검 휘두르는 각도 (위 뒤쪽에서 앞 아래로)
+func dagger_ang() -> float:
+	var u := clampf(1.0 - dagger / DAGGER_T, 0.0, 1.0)
+	return aim + face * lerpf(-2.2, 1.3, u * u * (3.0 - 2.0 * u))
+
+
+func dagger_dir() -> Vector2:
+	if dagger > 0.0:
+		return (pos[HL] - pos[NECK] - Vector2(0, 4)).normalized()
+	return (pos[HL] - pos[EL]).normalized()
+
+
+func dagger_tip() -> Vector2:
+	return pos[HL] + dagger_dir() * 40.0
+
+
+func _heart(c: CanvasItem, at: Vector2, r: float, col: Color) -> void:
+	c.draw_circle(at + Vector2(-r * 0.5, 0), r * 0.6, col)
+	c.draw_circle(at + Vector2(r * 0.5, 0), r * 0.6, col)
+	c.draw_colored_polygon(PackedVector2Array([at + Vector2(-r * 1.08, r * 0.2), at + Vector2(r * 1.08, r * 0.2), at + Vector2(0, r * 1.3)]), col)
 
 
 func _limb(c: CanvasItem, ids: Array, col: Color, wd: float) -> void:

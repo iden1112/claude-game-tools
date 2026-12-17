@@ -101,10 +101,11 @@ func _sp_range() -> float:
 		"sword", "hook": return 300.0
 		"hammer": return 230.0
 		"flail", "bat", "pan", "katana", "shield": return 140.0
+		"shuriken": return 190.0
 		"shotgun": return 260.0
 		"ice", "guitar", "yoyo": return 210.0
 		"megaphone": return 320.0
 		"fan", "trident", "chicken": return 380.0
 		"saber", "clock", "drill", "umbrella": return 700.0
-		"glove", "flame", "minigun", "scythe", "shuriken", "bubble", "magnet", "web": return 420.0
+		"glove", "flame", "minigun", "scythe", "bubble", "magnet", "web": return 420.0
 	return 620.0
