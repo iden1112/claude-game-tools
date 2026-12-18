@@ -196,8 +196,9 @@ func step() -> void:
 	var grav := 1900.0 * ar.grav * H * H
 	if dash > 0.0:
 		grav = 0.0
-	elif gravflip > 0.0:
-		grav *= -0.8
+	elif gravflip > 0.0 and ar.top_below(pos[HIP].x, pos[HIP].y) < 9000.0:
+		# 중력 지팡이: 땅에 짓눌림 (발밑이 낭떠러지면 걸지 않음)
+		grav *= 2.5
 	var damp := 0.985 if frozen > 0.0 else 0.9988
 	for i in 12:
 		var v := ((pos[i] - prev[i]) * damp).limit_length(15.0)
@@ -237,7 +238,7 @@ func step() -> void:
 func _find_ground(ar: Arena) -> void:
 	grounded = false
 	plat = null
-	if not alive or muscle < 0.3 or jump_lock > 0.0 or dash > 0.0 or gravflip > 0.0:
+	if not alive or muscle < 0.3 or jump_lock > 0.0 or dash > 0.0:
 		return
 	var hip := pos[HIP]
 	var vy := (pos[HIP].y - prev[HIP].y) / H
@@ -331,7 +332,7 @@ func _control(ar: Arena) -> void:
 		air_t = 0.0
 		glide = 0.0
 		var top: float = plat.rect.position.y
-		var h := STAND * (0.62 if dn else 1.0)
+		var h := STAND * (0.62 if dn or gravflip > 0.0 else 1.0)
 		var dy := (top - h - pos[HIP].y) * 0.22 * muscle
 		pos[HIP].y += dy
 		prev[HIP].y = lerpf(prev[HIP].y + dy, pos[HIP].y, 0.45)
@@ -721,9 +722,10 @@ func _draw_status(c: CanvasItem) -> void:
 		var k := 0.5 + 0.5 * sin(time * 25.0)
 		c.draw_arc(mid, 66 + k * 6, 0, TAU, 32, Color(2.4, 0.5, 0.3, 0.35 + 0.25 * k), 6)
 	if gravflip > 0.0:
+		# 위에서 짓누르는 아래 화살표
 		for i in 3:
-			var q := mid + Vector2((i - 1) * 26, 40 - fmod(time * 160.0 + i * 20.0, 90.0))
-			Weapons._pg(c, PackedVector2Array([q + Vector2(-8, 4), q + Vector2(0, -6), q + Vector2(8, 4)]), Color(1.6, 1.2, 2.6, 0.8), 0.0)
+			var q := mid + Vector2((i - 1) * 26, -90 + fmod(time * 160.0 + i * 20.0, 90.0))
+			Weapons._pg(c, PackedVector2Array([q + Vector2(-8, -4), q + Vector2(0, 6), q + Vector2(8, -4)]), Color(1.6, 1.2, 2.6, 0.8), 0.0)
 	if sleep > 0.0:
 		for i in 3:
 			var u := fmod(time * 0.8 + i / 3.0, 1.0)

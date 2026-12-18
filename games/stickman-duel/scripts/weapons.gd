@@ -34,7 +34,7 @@ const DATA: Array[Dictionary] = [
 	{"id": "sniper", "name": "저격총", "kind": "ranged", "len": 72.0, "dmg": 18.0, "kb": 480.0, "cd": 1.6, "dur": 0.2, "sp": "조준 사격", "sp_cd": 6.5, "rng": 620.0, "col": Color("a8e08c")},
 	{"id": "bubble", "name": "비눗방울 총", "kind": "ranged", "len": 46.0, "dmg": 8.5, "kb": 200.0, "cd": 0.48, "dur": 0.2, "sp": "거대 방울", "sp_cd": 6.0, "rng": 380.0, "col": Color("a6e8ff")},
 	{"id": "trident", "name": "삼지창", "kind": "thrust", "len": 106.0, "dmg": 18.0, "kb": 430.0, "cd": 0.52, "dur": 0.27, "sp": "해일", "sp_cd": 5.5, "rng": 155.0, "col": Color("5fd4ff")},
-	{"id": "umbrella", "name": "우산", "kind": "melee", "len": 78.0, "dmg": 15.0, "kb": 380.0, "cd": 0.4, "dur": 0.23, "sp": "폭우 구름", "sp_cd": 6.0, "rng": 115.0, "col": Color("ffb0d8")},
+	{"id": "umbrella", "name": "우산", "kind": "melee", "len": 78.0, "dmg": 15.0, "kb": 380.0, "cd": 0.4, "dur": 0.23, "sp": "폭우 구름", "sp_cd": 8.0, "rng": 115.0, "col": Color("ffb0d8")},
 	{"id": "yoyo", "name": "요요", "kind": "ranged", "len": 20.0, "dmg": 9.0, "kb": 320.0, "cd": 0.5, "dur": 0.2, "sp": "요요 궤도", "sp_cd": 5.5, "rng": 300.0, "col": Color("ff6b6b")},
 	{"id": "magnet", "name": "자석", "kind": "ranged", "len": 40.0, "dmg": 8.0, "kb": 460.0, "cd": 0.55, "dur": 0.2, "sp": "무기 압수", "sp_cd": 7.0, "rng": 360.0, "col": Color("ff5a5a")},
 	{"id": "clock", "name": "회중시계", "kind": "ranged", "len": 24.0, "dmg": 9.0, "kb": 260.0, "cd": 0.5, "dur": 0.2, "sp": "시간 정지", "sp_cd": 8.0, "rng": 420.0, "col": Color("ffd76a")},
@@ -47,7 +47,7 @@ const DATA: Array[Dictionary] = [
 	{"id": "chicken", "name": "고무 닭", "kind": "melee", "len": 62.0, "dmg": 11.0, "kb": 380.0, "cd": 0.26, "dur": 0.17, "sp": "꼬꼬댁!", "sp_cd": 6.5, "rng": 108.0, "col": Color("ffd84a")},
 	{"id": "rod", "name": "낚싯대", "kind": "ranged", "len": 70.0, "dmg": 11.0, "kb": 380.0, "cd": 0.6, "dur": 0.2, "sp": "월척!", "sp_cd": 5.5, "rng": 380.0, "col": Color("8fd0ff")},
 	{"id": "nunchaku", "name": "쌍절곤", "kind": "melee", "len": 60.0, "dmg": 12.0, "kb": 360.0, "cd": 0.24, "dur": 0.16, "sp": "광폭화", "sp_cd": 7.0, "rng": 105.0, "col": Color("ffb04a")},
-	{"id": "gravity", "name": "중력 지팡이", "kind": "ranged", "len": 70.0, "dmg": 10.0, "kb": 300.0, "cd": 0.55, "dur": 0.2, "sp": "중력 반전", "sp_cd": 7.0, "rng": 420.0, "col": Color("a98bff")},
+	{"id": "gravity", "name": "중력 지팡이", "kind": "ranged", "len": 70.0, "dmg": 10.0, "kb": 300.0, "cd": 0.55, "dur": 0.2, "sp": "중력 짓누르기", "sp_cd": 7.0, "rng": 420.0, "col": Color("a98bff")},
 	{"id": "flute", "name": "피리", "kind": "ranged", "len": 50.0, "dmg": 9.0, "kb": 220.0, "cd": 0.42, "dur": 0.2, "sp": "자장가", "sp_cd": 7.5, "rng": 420.0, "col": Color("8fffd0")},
 	{"id": "banana", "name": "바나나", "kind": "ranged", "len": 20.0, "dmg": 11.0, "kb": 300.0, "cd": 0.7, "dur": 0.2, "sp": "바나나 폭풍", "sp_cd": 6.0, "rng": 380.0, "col": Color("ffe14a")},
 	{"id": "hat", "name": "마법 모자", "kind": "ranged", "len": 34.0, "dmg": 9.0, "kb": 260.0, "cd": 0.5, "dur": 0.2, "sp": "토끼 소환", "sp_cd": 6.0, "rng": 450.0, "col": Color("c79bff")},
@@ -450,9 +450,9 @@ static func paint(c: CanvasItem, id: String, t: float) -> void:
 			c.draw_line(Vector2(-10, -1.4), Vector2(66, -1.4), Color("c58a55"), 1.5)
 			_ln(c, -14, 0, 0, 0, Color("3c4457"), 6)
 			_pg(c, _v([62, -8, 72, -8, 72, 8, 62, 8]), STEEL_D, 2.0)
-			_pg(c, _v([66, -6, 70, -6, 76, -30, 90, -44, 82, -26, 74, -8]), STEEL)
-			_pg(c, _v([66, 6, 70, 6, 76, 30, 90, 44, 82, 26, 74, 8]), STEEL)
-			c.draw_line(Vector2(72, -10), Vector2(84, -34), Color(1.5, 1.5, 1.6), 1.6)
+			_pg(c, _v([64, -8, 74, -8, 80, -26, 90, -42, 76, -30, 70, -14]), STEEL)
+			_pg(c, _v([64, 8, 70, 14, 76, 30, 90, 42, 80, 26, 74, 8]), STEEL)
+			c.draw_line(Vector2(72, -12), Vector2(84, -34), Color(1.5, 1.5, 1.6), 1.6)
 
 
 ## at이 몸통 가운데, 머리는 +x 쪽

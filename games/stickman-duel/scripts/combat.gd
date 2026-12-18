@@ -637,11 +637,26 @@ func special(f: Fighter) -> void:
 			fx.ring(f.muzzle(), 480, Color(1.4, 1.0, 2.6), 0.4)
 			sfx.play("hole")
 			if e.alive and e.burrow <= 0.0 and f.pos[Fighter.NECK].distance_to(e.pos[Fighter.NECK]) < 560:
-				e.gravflip = 1.1
-				e.jump_lock = 0.2
-				e.set_vy(-300)
+				# 무거운 중력으로 땅에 박아 꼼짝 못 하게 하고, 끝날 때 쿵 하고 기절
+				e.gravflip = 1.2
+				e.rooted = 1.2
 				e.whirl = 0.0
-				fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "중력 반전!", Color("c9b0ff"), 28)
+				e.dash = 0.0
+				e.set_vy(900)
+				fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "짓눌림!", Color("c9b0ff"), 28)
+				after(1.2, func() -> void:
+					if not e.alive or e.burrow > 0.0:
+						return
+					var q := e.pos[Fighter.HIP]
+					var hp0 := e.hp
+					e.hurt(12, Vector2.ZERO, q)
+					if e.alive and e.hp < hp0:
+						e.stun = maxf(e.stun, 1.5)
+						fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "기절!", Color("c9b0ff"), 30)
+					fx.ring(q + Vector2(0, 40), 120, Color(1.4, 1.0, 2.6), 0.35)
+					fx.chips(q + Vector2(0, 44), 18, game.arena.dust)
+					game.shake(10)
+					sfx.play("heavy"))
 		"flute":
 			for k in 3:
 				after(k * 0.12, func() -> void: fx.ring(f.muzzle(), 160.0 + k * 140.0, Color(1.0, 2.2, 1.6), 0.4))
@@ -1039,7 +1054,7 @@ func step(h: float) -> void:
 			r.p = o.p + Vector2(randf_range(-58, 58), 26)
 			r.v = Vector2(randf_range(-40, 40), 1250)
 			r.r = 5
-			r.dmg = 1.0
+			r.dmg = 0.7
 			r.kb = 0
 			r.life = 0.9
 			shots.append(r)
