@@ -38,16 +38,16 @@ const DATA: Array[Dictionary] = [
 	{"id": "yoyo", "name": "요요", "kind": "ranged", "len": 20.0, "dmg": 9.0, "kb": 320.0, "cd": 0.5, "dur": 0.2, "sp": "요요 궤도", "sp_cd": 5.5, "rng": 300.0, "col": Color("ff6b6b")},
 	{"id": "magnet", "name": "자석", "kind": "ranged", "len": 40.0, "dmg": 8.0, "kb": 460.0, "cd": 0.55, "dur": 0.2, "sp": "무기 압수", "sp_cd": 7.0, "rng": 360.0, "col": Color("ff5a5a")},
 	{"id": "clock", "name": "회중시계", "kind": "ranged", "len": 24.0, "dmg": 9.0, "kb": 260.0, "cd": 0.5, "dur": 0.2, "sp": "시간 정지", "sp_cd": 8.0, "rng": 420.0, "col": Color("ffd76a")},
-	{"id": "shield", "name": "방패", "kind": "thrust", "len": 30.0, "dmg": 14.0, "kb": 650.0, "cd": 0.5, "dur": 0.22, "sp": "철벽", "sp_cd": 6.5, "rng": 92.0, "col": Color("8fb4ff")},
+	{"id": "shield", "name": "방패", "kind": "thrust", "len": 30.0, "dmg": 14.0, "kb": 650.0, "cd": 0.5, "dur": 0.22, "sp": "철벽 / 방패 던지기", "sp_cd": 6.5, "rng": 92.0, "col": Color("8fb4ff")},
 	{"id": "drill", "name": "드릴", "kind": "thrust", "len": 74.0, "dmg": 15.0, "kb": 380.0, "cd": 0.32, "dur": 0.2, "sp": "땅굴 기습", "sp_cd": 5.5, "rng": 120.0, "col": Color("ffc16b")},
 	{"id": "fan", "name": "태풍 부채", "kind": "ranged", "len": 40.0, "dmg": 8.0, "kb": 900.0, "cd": 0.5, "dur": 0.2, "sp": "토네이도", "sp_cd": 6.0, "rng": 280.0, "col": Color("9ef0d0")},
-	{"id": "card", "name": "마술 카드", "kind": "ranged", "len": 22.0, "dmg": 9.0, "kb": 240.0, "cd": 0.42, "dur": 0.2, "sp": "운명의 카드", "sp_cd": 5.0, "rng": 450.0, "col": Color("ff8a8a")},
+	{"id": "card", "name": "마술 카드", "kind": "ranged", "len": 22.0, "dmg": 7.5, "kb": 240.0, "cd": 0.48, "dur": 0.2, "sp": "운명의 카드", "sp_cd": 5.0, "rng": 450.0, "col": Color("ff8a8a")},
 	{"id": "web", "name": "거미줄 발사기", "kind": "ranged", "len": 36.0, "dmg": 6.0, "kb": 160.0, "cd": 0.5, "dur": 0.2, "sp": "거미줄 그물", "sp_cd": 6.0, "rng": 380.0, "col": Color("e8e8f0")},
 	{"id": "megaphone", "name": "확성기", "kind": "ranged", "len": 44.0, "dmg": 6.0, "kb": 620.0, "cd": 0.55, "dur": 0.2, "sp": "고함", "sp_cd": 6.0, "rng": 250.0, "col": Color("fff06a")},
 	{"id": "chicken", "name": "고무 닭", "kind": "melee", "len": 62.0, "dmg": 11.0, "kb": 380.0, "cd": 0.26, "dur": 0.17, "sp": "꼬꼬댁!", "sp_cd": 6.5, "rng": 108.0, "col": Color("ffd84a")},
 	{"id": "rod", "name": "낚싯대", "kind": "ranged", "len": 70.0, "dmg": 11.0, "kb": 380.0, "cd": 0.6, "dur": 0.2, "sp": "월척!", "sp_cd": 5.5, "rng": 380.0, "col": Color("8fd0ff")},
 	{"id": "nunchaku", "name": "쌍절곤", "kind": "melee", "len": 60.0, "dmg": 12.0, "kb": 360.0, "cd": 0.24, "dur": 0.16, "sp": "광폭화", "sp_cd": 7.0, "rng": 105.0, "col": Color("ffb04a")},
-	{"id": "gravity", "name": "중력 지팡이", "kind": "ranged", "len": 70.0, "dmg": 10.0, "kb": 300.0, "cd": 0.55, "dur": 0.2, "sp": "중력 짓누르기", "sp_cd": 7.0, "rng": 420.0, "col": Color("a98bff")},
+	{"id": "gravity", "name": "중력 지팡이", "kind": "ranged", "len": 70.0, "dmg": 10.0, "kb": 300.0, "cd": 0.55, "dur": 0.2, "sp": "중력 짓누르기", "sp_cd": 8.5, "rng": 420.0, "col": Color("a98bff")},
 	{"id": "flute", "name": "피리", "kind": "ranged", "len": 50.0, "dmg": 9.0, "kb": 220.0, "cd": 0.42, "dur": 0.2, "sp": "자장가", "sp_cd": 7.5, "rng": 420.0, "col": Color("8fffd0")},
 	{"id": "banana", "name": "바나나", "kind": "ranged", "len": 20.0, "dmg": 11.0, "kb": 300.0, "cd": 0.7, "dur": 0.2, "sp": "바나나 폭풍", "sp_cd": 6.0, "rng": 380.0, "col": Color("ffe14a")},
 	{"id": "hat", "name": "마법 모자", "kind": "ranged", "len": 34.0, "dmg": 9.0, "kb": 260.0, "cd": 0.5, "dur": 0.2, "sp": "토끼 소환", "sp_cd": 6.0, "rng": 450.0, "col": Color("c79bff")},
@@ -57,7 +57,7 @@ const DATA: Array[Dictionary] = [
 	{"id": "meteor", "name": "운석 지팡이", "kind": "ranged", "len": 70.0, "dmg": 10.0, "kb": 380.0, "cd": 0.8, "dur": 0.2, "sp": "운석 낙하", "sp_cd": 7.0, "rng": 440.0, "col": Color("ff7a3a")},
 	{"id": "water", "name": "물총", "kind": "ranged", "len": 50.0, "dmg": 0.8, "kb": 70.0, "cd": 0.07, "dur": 0.2, "sp": "물대포 점프", "sp_cd": 5.0, "rng": 240.0, "col": Color("5ab8ff")},
 	{"id": "firework", "name": "폭죽 발사기", "kind": "ranged", "len": 56.0, "dmg": 7.0, "kb": 260.0, "cd": 0.75, "dur": 0.2, "sp": "불꽃놀이", "sp_cd": 6.5, "rng": 460.0, "col": Color("ff5fd2")},
-	{"id": "pickaxe", "name": "곡괭이", "kind": "melee", "len": 80.0, "dmg": 20.0, "kb": 520.0, "cd": 0.5, "dur": 0.26, "sp": "벽 세우기", "sp_cd": 6.0, "rng": 118.0, "col": Color("c9a27a")},
+	{"id": "pickaxe", "name": "곡괭이", "kind": "melee", "len": 90.0, "dmg": 25.0, "kb": 600.0, "cd": 0.4, "dur": 0.26, "sp": "벽 세우기", "sp_cd": 6.0, "rng": 125.0, "col": Color("c9a27a")},
 ]
 
 const INK := Color("1c1c2e")

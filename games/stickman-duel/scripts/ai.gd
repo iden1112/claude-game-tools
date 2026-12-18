@@ -104,7 +104,8 @@ func _sp_range() -> float:
 	match me.w["id"]:
 		"sword", "hook": return 300.0
 		"hammer": return 230.0
-		"flail", "bat", "pan", "katana", "shield": return 140.0
+		"flail", "bat", "pan", "katana": return 140.0
+		"shield": return 360.0
 		"shuriken": return 190.0
 		"nunchaku": return 160.0
 		"chainsaw": return 300.0

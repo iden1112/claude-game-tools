@@ -566,9 +566,21 @@ func special(f: Fighter) -> void:
 				fx.ring(e.pos[Fighter.NECK], 150, Color(1.6, 1.6, 1.8), 0.5)
 				fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "정지!", Color("fff3c4"), 30)
 		"shield":
-			f.invuln = 2.0
-			fx.ring(f.pos[Fighter.NECK], 110, Color(1.2, 1.6, 2.4), 0.4)
-			sfx.play("clang")
+			# 철벽과 방패 던지기 중 하나가 랜덤으로 나감
+			if randf() < 0.5:
+				f.invuln = 2.0
+				fx.word(f.pos[Fighter.HEAD] + Vector2(0, -64), "철벽!", Color("8fb4ff"), 28)
+				fx.ring(f.pos[Fighter.NECK], 110, Color(1.2, 1.6, 2.4), 0.4)
+				sfx.play("clang")
+			else:
+				var s := shoot(f, "sthrow", f.aim, 1000, 14)
+				s.r = 22
+				s.kb = 620
+				s.boss = true
+				s.life = 3.0
+				f.armed = false
+				fx.word(f.pos[Fighter.HEAD] + Vector2(0, -64), "방패 던지기!", Color("8fb4ff"), 28)
+				sfx.play("swing")
 		"drill":
 			f.burrow = 0.95
 			f.whirl = 0.0
@@ -641,22 +653,22 @@ func special(f: Fighter) -> void:
 			fx.sparks(f.pos[Fighter.NECK], Vector2.UP, 16, Color(2.4, 0.9, 0.4))
 			sfx.play("ko", -6.0)
 		"gravity":
-			fx.ring(f.muzzle(), 480, Color(1.4, 1.0, 2.6), 0.4)
+			fx.ring(f.muzzle(), 420, Color(1.4, 1.0, 2.6), 0.4)
 			sfx.play("hole")
-			if e.alive and e.burrow <= 0.0 and f.pos[Fighter.NECK].distance_to(e.pos[Fighter.NECK]) < 560:
+			if e.alive and e.burrow <= 0.0 and f.pos[Fighter.NECK].distance_to(e.pos[Fighter.NECK]) < 460:
 				# 무거운 중력으로 땅에 박아 꼼짝 못 하게 하고, 끝날 때 쿵 하고 기절
-				e.gravflip = 1.2
-				e.rooted = 1.2
+				e.gravflip = 0.8
+				e.rooted = 0.8
 				e.whirl = 0.0
 				e.dash = 0.0
 				e.set_vy(900)
 				fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "짓눌림!", Color("c9b0ff"), 28)
-				after(1.2, func() -> void:
+				after(0.8, func() -> void:
 					if not e.alive or e.burrow > 0.0:
 						return
 					var q := e.pos[Fighter.HIP]
 					var hp0 := e.hp
-					e.hurt(12, Vector2.ZERO, q)
+					e.hurt(8, Vector2.ZERO, q)
 					if e.alive and e.hp < hp0:
 						e.stun = maxf(e.stun, 1.5)
 						fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "기절!", Color("c9b0ff"), 30)
@@ -766,7 +778,11 @@ func special(f: Fighter) -> void:
 			# 앞에 돌벽을 세움. 그 자리에 상대가 있으면 위로 튕겨 올림
 			f.start_swing(1.2)
 			var dir := signf(d.x) if d.x != 0.0 else f.face
+			# 상대가 가까우면 상대 바로 뒤에 세워 도망갈 길을 막음
+			var gap := absf(e.pos[Fighter.HIP].x - f.pos[Fighter.HIP].x)
 			var x := f.pos[Fighter.HIP].x + dir * 95.0
+			if e.alive and gap < 340.0 and signf(e.pos[Fighter.HIP].x - f.pos[Fighter.HIP].x) == dir:
+				x = e.pos[Fighter.HIP].x + dir * 45.0
 			var top := game.arena.top_below(x, f.pos[Fighter.HIP].y - 10)
 			if top > 9000.0:
 				top = f.pos[Fighter.HIP].y + Fighter.STAND
@@ -778,7 +794,7 @@ func special(f: Fighter) -> void:
 			sfx.play("boom", -4.0)
 			var q := e.pos[Fighter.HIP]
 			if e.alive and e.burrow <= 0.0 and r.grow(24).has_point(q):
-				e.hurt(12, Vector2(signf(q.x - x) * 300, -950), q)
+				e.hurt(16, Vector2(signf(q.x - x) * 300, -950), q)
 
 
 ## 카타나 반격: 맞는 순간 피해 없이 상대 뒤로 순간이동해 벰
@@ -1177,7 +1193,7 @@ func _step_shot(s: Shot, h: float) -> bool:
 			return true
 	if s.kind == "tornado" and randf() < 0.3:
 		game.fx.puff(s.p + Vector2(randf_range(-30, 30), 50), 1, game.arena.dust)
-	if s.kind == "boom":
+	if s.kind in ["boom", "sthrow"]:
 		s.rot += 24.0 * h
 		if s.age > 0.28:
 			var back := f.pos[Fighter.NECK] - s.p
@@ -1242,7 +1258,7 @@ func _step_shot(s: Shot, h: float) -> bool:
 			return false
 
 	# 휘두르는 무기로 튕겨내기 (광선검은 들고만 있어도 튕김)
-	if e.alive and e.armed and e.clash_cd <= 0.0 and e.w["kind"] != "ranged" and s.kind not in ["hook", "boom", "spear", "flame", "water", "splash", "fist", "yoyo", "lure", "bigline"] and s.kind not in BIG:
+	if e.alive and e.armed and e.clash_cd <= 0.0 and e.w["kind"] != "ranged" and s.kind not in ["hook", "boom", "sthrow", "spear", "flame", "water", "splash", "fist", "yoyo", "lure", "bigline"] and s.kind not in BIG:
 		var saber: bool = e.w["id"] in ["saber", "umbrella"] and e.can_act()
 		if e.swinging() or saber:
 			var q := Geometry2D.get_closest_point_to_segment(s.p, e.pos[Fighter.HR], e.pos[Fighter.TIP])
@@ -1263,7 +1279,7 @@ func _step_shot(s: Shot, h: float) -> bool:
 
 	# 지형
 	var p := game.arena.solid_at(s.p)
-	if p and s.kind not in ["boom", "orbit", "tornado", "tsunami", "avalanche"]:
+	if p and s.kind not in ["boom", "sthrow", "orbit", "tornado", "tsunami", "avalanche"]:
 		match s.kind:
 			"meteor":
 				_blast(s)
@@ -1440,6 +1456,13 @@ func _land(s: Shot, e: Fighter, head: bool) -> bool:
 		"boom":
 			s.hit_t = 0.35
 			e.hurt(s.dmg, kb, s.p, head)
+			return false
+		"sthrow":
+			# 가는 길, 돌아오는 길에 한 번씩
+			s.hit_t = 0.45
+			e.hurt(s.dmg, kb, s.p, head)
+			e.stun = maxf(e.stun, 0.4)
+			game.sfx.play("clang", -4.0)
 			return false
 		"flame":
 			# 불은 조용히 깎고, 맞은 뒤에도 잠깐 탑니다
@@ -1619,6 +1642,11 @@ func _draw() -> void:
 			"card":
 				draw_set_transform(s.p)
 				Weapons.card(self, Vector2.ZERO, s.age * 20.0)
+			"sthrow":
+				draw_set_transform(s.p)
+				draw_circle(Vector2.ZERO, 34, Color(0.8, 1.1, 2.0, 0.18))
+				draw_set_transform(s.p + Vector2(-20, 0).rotated(s.rot), s.rot)
+				Weapons.paint(self, "shield", time)
 			"spcard":
 				draw_set_transform(s.p)
 				var cc: Color = CARD_COLS[s.tag]
