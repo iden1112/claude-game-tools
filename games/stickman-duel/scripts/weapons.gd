@@ -41,7 +41,7 @@ const DATA: Array[Dictionary] = [
 	{"id": "shield", "name": "방패", "kind": "thrust", "len": 30.0, "dmg": 14.0, "kb": 650.0, "cd": 0.5, "dur": 0.22, "sp": "철벽", "sp_cd": 6.5, "rng": 92.0, "col": Color("8fb4ff")},
 	{"id": "drill", "name": "드릴", "kind": "thrust", "len": 74.0, "dmg": 15.0, "kb": 380.0, "cd": 0.32, "dur": 0.2, "sp": "땅굴 기습", "sp_cd": 5.5, "rng": 120.0, "col": Color("ffc16b")},
 	{"id": "fan", "name": "태풍 부채", "kind": "ranged", "len": 40.0, "dmg": 8.0, "kb": 900.0, "cd": 0.5, "dur": 0.2, "sp": "토네이도", "sp_cd": 6.0, "rng": 280.0, "col": Color("9ef0d0")},
-	{"id": "card", "name": "마술 카드", "kind": "ranged", "len": 22.0, "dmg": 9.0, "kb": 240.0, "cd": 0.42, "dur": 0.2, "sp": "바꿔치기", "sp_cd": 5.0, "rng": 450.0, "col": Color("ff8a8a")},
+	{"id": "card", "name": "마술 카드", "kind": "ranged", "len": 22.0, "dmg": 9.0, "kb": 240.0, "cd": 0.42, "dur": 0.2, "sp": "운명의 카드", "sp_cd": 5.0, "rng": 450.0, "col": Color("ff8a8a")},
 	{"id": "web", "name": "거미줄 발사기", "kind": "ranged", "len": 36.0, "dmg": 6.0, "kb": 160.0, "cd": 0.5, "dur": 0.2, "sp": "거미줄 그물", "sp_cd": 6.0, "rng": 380.0, "col": Color("e8e8f0")},
 	{"id": "megaphone", "name": "확성기", "kind": "ranged", "len": 44.0, "dmg": 6.0, "kb": 620.0, "cd": 0.55, "dur": 0.2, "sp": "고함", "sp_cd": 6.0, "rng": 250.0, "col": Color("fff06a")},
 	{"id": "chicken", "name": "고무 닭", "kind": "melee", "len": 62.0, "dmg": 11.0, "kb": 380.0, "cd": 0.26, "dur": 0.17, "sp": "꼬꼬댁!", "sp_cd": 6.5, "rng": 108.0, "col": Color("ffd84a")},
@@ -549,11 +549,11 @@ static func gear(c: CanvasItem, at: Vector2, rot: float) -> void:
 	c.draw_circle(at, 3.5, INK)
 
 
-static func card(c: CanvasItem, at: Vector2, rot: float) -> void:
+static func card(c: CanvasItem, at: Vector2, rot: float, back := Color("fffaf0")) -> void:
 	var r := Vector2.from_angle(rot)
 	var u := r.orthogonal()
-	_pg(c, PackedVector2Array([at - r * 9 - u * 13, at + r * 9 - u * 13, at + r * 9 + u * 13, at - r * 9 + u * 13]), Color("fffaf0"), 2.0)
-	c.draw_circle(at, 4.5, Color("e8433f"))
+	_pg(c, PackedVector2Array([at - r * 9 - u * 13, at + r * 9 - u * 13, at + r * 9 + u * 13, at - r * 9 + u * 13]), back, 2.0)
+	c.draw_circle(at, 4.5, Color("e8433f") if back == Color("fffaf0") else Color("fffaf0"))
 
 
 ## 거미줄 무늬 (r 반지름)

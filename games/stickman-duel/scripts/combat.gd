@@ -18,6 +18,7 @@ class Shot:
 	var stuck := false
 	var rot := 0.0
 	var boss := false  # 던진 본체(돌아오면 다시 무장)
+	var tag := 0       # 마술 카드 필살기: 0 황금, 1 파랑, 2 빨강
 
 class Hole:
 	var p := Vector2.ZERO
@@ -52,6 +53,7 @@ class Beam:
 
 ## 튕겨낼 수 없는 큰 필살기
 const BIG := ["orbit", "tornado", "tsunami", "bigbomb", "avalanche", "meteor"]
+const CARD_COLS: Array[Color] = [Color("ffd24a"), Color("5aa8ff"), Color("ff5a4a")]
 ## 튕겨내면 사라지는 것 (줄에 달린 것, 물줄기)
 const SOFT := ["hook", "flame", "water", "yoyo", "lure", "bigline"]
 
@@ -585,16 +587,21 @@ func special(f: Fighter) -> void:
 			s.life = 2.2
 			sfx.play("hole", -4.0)
 		"card":
-			if e.alive:
-				var dd := e.pos[Fighter.HIP] - f.pos[Fighter.HIP]
-				fx.puff(f.pos[Fighter.NECK], 14, Color("ffd0e0"))
-				fx.puff(e.pos[Fighter.NECK], 14, Color("ffd0e0"))
-				f.teleport(dd)
-				e.teleport(-dd)
-				f.trail.clear()
-				e.trail.clear()
-				fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "어라?", Color("ff8a8a"), 26)
-			sfx.play("warp")
+			# 카드 세 장 중 하나를 뽑아 상대에게 날림
+			var tag := randi() % 3
+			fx.word(f.pos[Fighter.HEAD] + Vector2(0, -64), ["황금 카드!", "파랑 카드!", "빨강 카드!"][tag], CARD_COLS[tag], 30)
+			fx.flash(f.pos[Fighter.HEAD] + Vector2(0, -40), 40, Weapons.glow(CARD_COLS[tag], 1.6))
+			sfx.play("pick")
+			after(0.25, func() -> void:
+				if not f.can_act():
+					return
+				var s := shoot(f, "spcard", f.aim, 900, [6.0, 12.0, 8.0][tag])
+				s.tag = tag
+				s.r = 15
+				s.kb = [150.0, 700.0, 250.0][tag]
+				s.home = 1.5
+				s.life = 1.4
+				sfx.play("swing"))
 		"web":
 			var s := shoot(f, "net", f.aim, 820, 6)
 			s.r = 30
@@ -1014,6 +1021,8 @@ func step(h: float) -> void:
 			shots.remove_at(i)
 	for i in range(holes.size() - 1, -1, -1):
 		var o := holes[i]
+		if o.who.timestop > 0.0:
+			continue
 		o.t -= h
 		var e := o.who.foe
 		var d := o.p - e.pos[Fighter.NECK]
@@ -1030,6 +1039,8 @@ func step(h: float) -> void:
 			holes.remove_at(i)
 	for i in range(clouds.size() - 1, -1, -1):
 		var o := clouds[i]
+		if o.who.timestop > 0.0:
+			continue
 		o.t -= h
 		var e := o.who.foe
 		if minf(o.p.distance_to(e.pos[Fighter.NECK]), o.p.distance_to(e.pos[Fighter.HIP])) < 88:
@@ -1039,6 +1050,8 @@ func step(h: float) -> void:
 			clouds.remove_at(i)
 	for i in range(storms.size() - 1, -1, -1):
 		var o := storms[i]
+		if o.who.timestop > 0.0:
+			continue
 		o.t -= h
 		o.tick -= h
 		var f := o.who
@@ -1077,6 +1090,8 @@ func step(h: float) -> void:
 			storms.remove_at(i)
 	for i in range(tethers.size() - 1, -1, -1):
 		var o := tethers[i]
+		if o.who.timestop > 0.0:
+			continue
 		o.t -= h
 		o.tick -= h
 		var f := o.who
@@ -1116,10 +1131,13 @@ func step(h: float) -> void:
 
 
 func _step_shot(s: Shot, h: float) -> bool:
-	s.age += h
-	s.hit_t -= h
 	var f := s.who
 	var e := f.foe
+	# 회중시계: 시간이 멈춘 사람이 쏜 것은 그 자리에 멈춤 (풀리면 그대로 다시 날아감)
+	if f.timestop > 0.0 and f.alive:
+		return false
+	s.age += h
+	s.hit_t -= h
 	if s.age > s.life:
 		if s.kind in ["bomb", "rocket", "bigbomb", "meteor"]:
 			_blast(s)
@@ -1319,6 +1337,22 @@ func _land(s: Shot, e: Fighter, head: bool) -> bool:
 		"rocketlet":
 			e.hurt(s.dmg, kb, s.p, head)
 			_burst(s)
+			return true
+		"spcard":
+			var hp0 := e.hp
+			e.hurt(s.dmg, kb, s.p, head)
+			game.fx.flash(s.p, 50, Weapons.glow(CARD_COLS[s.tag], 1.8), 0.14)
+			game.fx.sparks(s.p, d, 14, Weapons.glow(CARD_COLS[s.tag], 1.8), 500)
+			if e.alive and e.hp < hp0:
+				match s.tag:
+					0:
+						e.stun = maxf(e.stun, 1.8)
+						game.fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "기절!", CARD_COLS[0], 30)
+					1:
+						game.shake(8)
+					2:
+						e.burn = maxf(e.burn, 1.5)
+						game.fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "화상!", CARD_COLS[2], 28)
 			return true
 		"snow":
 			e.slow = maxf(e.slow, 1.1)
@@ -1585,6 +1619,12 @@ func _draw() -> void:
 			"card":
 				draw_set_transform(s.p)
 				Weapons.card(self, Vector2.ZERO, s.age * 20.0)
+			"spcard":
+				draw_set_transform(s.p)
+				var cc: Color = CARD_COLS[s.tag]
+				draw_circle(Vector2.ZERO, 30, Color(Weapons.glow(cc, 1.4), 0.3))
+				draw_set_transform(s.p, 0.0, Vector2(1.5, 1.5))
+				Weapons.card(self, Vector2.ZERO, s.age * 14.0, cc)
 			"web":
 				draw_line(Vector2(-30, 0), Vector2.ZERO, Color(1, 1, 1, 0.6), 2)
 				draw_set_transform(s.p)
