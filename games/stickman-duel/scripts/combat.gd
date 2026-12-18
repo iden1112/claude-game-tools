@@ -51,7 +51,9 @@ class Beam:
 	var b := Vector2.ZERO
 
 ## 튕겨낼 수 없는 큰 필살기
-const BIG := ["orbit", "tornado", "tsunami", "bigbomb"]
+const BIG := ["orbit", "tornado", "tsunami", "bigbomb", "avalanche", "meteor"]
+## 튕겨내면 사라지는 것 (줄에 달린 것, 물줄기)
+const SOFT := ["hook", "flame", "water", "yoyo", "lure", "bigline"]
 
 var game: Game
 var shots: Array[Shot] = []
@@ -98,7 +100,7 @@ func attack(f: Fighter) -> void:
 	var fx := game.fx
 	var sfx := game.sfx
 	match f.w["id"]:
-		"sword", "hammer", "spear", "flail", "saber", "bat", "scythe", "glove", "katana", "pan", "guitar", "fish", "trident", "umbrella", "shield", "drill", "chicken", "nunchaku", "chainsaw":
+		"sword", "hammer", "spear", "flail", "saber", "bat", "scythe", "glove", "katana", "pan", "guitar", "fish", "trident", "umbrella", "shield", "drill", "chicken", "nunchaku", "chainsaw", "pickaxe":
 			f.start_swing()
 			if f.grounded or f.w["kind"] == "thrust":
 				f.push(Vector2(d.x * 130, 0))
@@ -169,7 +171,7 @@ func attack(f: Fighter) -> void:
 			sfx.play("warp", -6.0)
 		"flame":
 			var s := shoot(f, "flame", f.aim + randf_range(-0.13, 0.13), randf_range(640, 780))
-			s.life = 0.42
+			s.life = 0.3
 			s.r = 13
 			f.recoil = 0.12
 			if randf() < 0.45:
@@ -274,6 +276,35 @@ func attack(f: Fighter) -> void:
 			s.life = 1.1
 			f.recoil = 0.2
 			sfx.play("warp", -9.0)
+		"snowball":
+			var s := shoot(f, "snow", f.aim, 900)
+			s.g = 900
+			s.r = 12
+			s.life = 1.6
+			f.recoil = 0.4
+			sfx.play("swing", -5.0)
+		"meteor":
+			var s := shoot(f, "fireball", f.aim, 820)
+			s.r = 12
+			s.life = 1.1
+			f.recoil = 0.3
+			sfx.play("fire", -2.0)
+		"water":
+			# 화염방사기처럼 물줄기. 피해는 작지만 계속 밀어냄
+			var s := shoot(f, "water", f.aim + randf_range(-0.06, 0.06), randf_range(760, 840))
+			s.g = 500
+			s.life = 0.36
+			s.r = 10
+			f.recoil = 0.1
+			f.burn = 0.0
+			if randf() < 0.3:
+				sfx.play("fire", -14.0)
+		"firework":
+			var s := shoot(f, "rocketlet", f.aim, 900)
+			s.r = 8
+			s.life = 0.5
+			f.recoil = 0.45
+			sfx.play("shot", -6.0)
 
 
 func special(f: Fighter) -> void:
@@ -350,6 +381,7 @@ func special(f: Fighter) -> void:
 						s.home = 4.2
 						s.life = 2.6
 						s.r = 9
+						s.kb = 410  # 일반 로켓(820)의 절반
 						sfx.play("shot", -3.0))
 		"laser":
 			var b := Beam.new()
@@ -425,8 +457,8 @@ func special(f: Fighter) -> void:
 		"flame":
 			var dir := signf(d.x) if d.x != 0.0 else f.face
 			var from := f.pos[Fighter.HIP]
-			for i in 6:
-				after(0.12 + i * 0.1, func() -> void: _pillar(f, from.x + dir * (70 + i * 75), from.y))
+			for i in 5:
+				after(0.12 + i * 0.1, func() -> void: _pillar(f, from.x + dir * (70 + i * 65), from.y))
 		"minigun":
 			for i in 26:
 				after(i * 0.04, func() -> void:
@@ -463,7 +495,7 @@ func special(f: Fighter) -> void:
 						e.hurt(6, (e.pos[Fighter.NECK] - c).normalized() * 520 + Vector2(0, -260), e.pos[Fighter.NECK])
 						if e.confused <= 0.0:
 							fx.word(e.pos[Fighter.HEAD] + Vector2(0, -40), "혼란!", Color("ff7ad9"), 26)
-						e.confused = 2.6)
+						e.confused = 1.3)
 		"fish":
 			f.start_swing()
 			for i in 6:
@@ -651,6 +683,80 @@ func special(f: Fighter) -> void:
 			s.home = 1.5
 			s.life = 2.2
 			sfx.play("warp", -3.0)
+		"snowball":
+			# 땅을 따라 구르며 점점 커지는 눈덩이
+			var dir := signf(d.x) if d.x != 0.0 else f.face
+			var s := shoot(f, "avalanche", 0.0 if dir > 0.0 else PI, 520, 16)
+			s.p = f.pos[Fighter.HIP] + Vector2(dir * 60, -10)
+			s.r = 28
+			s.kb = 850
+			s.g = 1500
+			s.life = 2.4
+			fx.chips(s.p, 12, Color("f4fbff"))
+			sfx.play("hole", -4.0)
+		"meteor":
+			# 상대가 있던 자리에 경고 표시, 잠시 뒤 거대한 운석
+			var x := e.pos[Fighter.HIP].x + e.vel(Fighter.HIP).x * 0.35
+			var top := game.arena.top_below(x, e.pos[Fighter.HIP].y - 30)
+			var to := Vector2(x, top if top < 9000.0 else e.pos[Fighter.HIP].y + 40)
+			for k in 7:
+				after(k * 0.25, func() -> void: fx.ring(to, 150, Color(2.4, 0.8, 0.3), 0.3))
+			fx.word(to + Vector2(0, -80), "위험!", Color("ff8a4a"), 26)
+			sfx.play("hole", -2.0)
+			after(1.0, func() -> void:
+				if not f.alive:
+					return
+				var s := Shot.new()
+				s.kind = "meteor"
+				s.who = f
+				s.p = to + Vector2(-300, -1000)
+				s.v = (to - s.p).normalized() * 1500.0
+				s.r = 26
+				s.dmg = 26
+				s.kb = 950
+				# 통과 발판 위에서도 표시한 자리에서 정확히 터지도록
+				s.life = (to - s.p).length() / 1500.0
+				shots.append(s)
+				sfx.play("fire", 3.0))
+		"water":
+			# 앞으로 물대포를 쏘고, 그 반동으로 뒤로 크게 날아감
+			var s := shoot(f, "splash", f.aim, 1100, 10)
+			s.r = 30
+			s.kb = 900
+			s.life = 0.45
+			f.burn = 0.0
+			f.jump_lock = 0.15
+			f.push(-d * 950 + Vector2(0, -250))
+			fx.puff(f.muzzle(), 12, Color("a8d8ff"))
+			game.shake(8)
+			sfx.play("boom", -6.0)
+		"firework":
+			for i in 5:
+				after(i * 0.08, func() -> void:
+					if f.can_act():
+						var s := shoot(f, "rocketlet", -PI * 0.5 + (i - 2) * 0.28, 950, 5)
+						s.r = 8
+						s.life = 0.6
+						s.boss = false
+						s.rot = 1.0  # 터질 때 파편이 상대를 쫓아감
+						sfx.play("shot", -6.0))
+		"pickaxe":
+			# 앞에 돌벽을 세움. 그 자리에 상대가 있으면 위로 튕겨 올림
+			f.start_swing(1.2)
+			var dir := signf(d.x) if d.x != 0.0 else f.face
+			var x := f.pos[Fighter.HIP].x + dir * 95.0
+			var top := game.arena.top_below(x, f.pos[Fighter.HIP].y - 10)
+			if top > 9000.0:
+				top = f.pos[Fighter.HIP].y + Fighter.STAND
+			var r := Rect2(x - 18, top - 150, 36, 150)
+			game.arena.add_wall(r, 4.5)
+			fx.chips(Vector2(x, top), 18, game.arena.dust)
+			fx.puff(Vector2(x, top), 10, game.arena.dust)
+			game.shake(8)
+			sfx.play("boom", -4.0)
+			var q := e.pos[Fighter.HIP]
+			if e.alive and e.burrow <= 0.0 and r.grow(24).has_point(q):
+				e.hurt(12, Vector2(signf(q.x - x) * 300, -950), q)
 
 
 ## 카타나 반격: 맞는 순간 피해 없이 상대 뒤로 순간이동해 벰
@@ -763,7 +869,7 @@ func _pillar(f: Fighter, x: float, y0: float) -> void:
 	var q := e.pos[Fighter.HIP]
 	if e.alive and absf(q.x - x) < 48 and q.y < y + 10 and q.y > y - 190:
 		e.burn = 1.6
-		e.hurt(13, Vector2(0, -560), q)
+		e.hurt(11, Vector2(0, -560), q)
 
 
 func _pellets(f: Fighter, n: int, spread: float, k: float) -> void:
@@ -821,11 +927,50 @@ func shockwave(f: Fighter, p: Vector2) -> void:
 
 
 func _blast(s: Shot) -> void:
-	var r: float = {"bomb": 115.0, "rocket": 95.0, "bigbomb": 215.0}[s.kind]
+	var r: float = {"bomb": 115.0, "rocket": 95.0, "bigbomb": 215.0, "meteor": 150.0}[s.kind]
 	explode(s.p, s.who, s.dmg, s.kb, r)
+	if s.kind == "meteor":
+		game.shake(20)
+		game.fx.chips(s.p, 20, Color("7a4a3a"))
+		for i in 8:
+			game.fx.flame(s.p + Vector2(randf_range(-60, 60), -10), Vector2(randf_range(-80, 80), randf_range(-420, -120)), randf_range(14, 26))
 	if s.kind == "bigbomb":
 		game.shake(22)
 		game.fx.ring(s.p, r, Color(2.6, 1.6, 0.5), 0.45)
+
+
+## 폭죽: 터지면서 사방으로 불꽃 파편. 필살기(rot > 0) 파편은 상대를 쫓아감
+func _burst(s: Shot) -> void:
+	var homing := s.rot > 0.0
+	var n := 10 if homing else 8
+	var cols := [Color(2.6, 0.8, 1.9), Color(2.4, 2.1, 0.6), Color(0.7, 1.9, 2.6), Color(1.0, 2.5, 1.0)]
+	var col: Color = cols[randi() % cols.size()]
+	for i in n:
+		var o := Shot.new()
+		o.kind = "spark"
+		o.who = s.who
+		o.p = s.p
+		o.v = Vector2.from_angle(TAU * i / n + randf_range(-0.2, 0.2)) * (420.0 if homing else 600.0)
+		o.r = 6
+		o.dmg = 3.0
+		o.kb = 140
+		o.life = 0.9 if homing else 0.3
+		o.home = 3.2 if homing else 0.0
+		o.hit_t = 0.12
+		o.rot = col.h
+		shots.append(o)
+	game.fx.flash(s.p, 50, col, 0.12)
+	game.fx.sparks(s.p, Vector2.ZERO, 16, col, 500)
+	game.fx.ring(s.p, 70, col, 0.3)
+	game.sfx.play("zap", -6.0)
+	game.shake(3)
+
+
+## 눈사태가 부서질 때
+func _shatter(s: Shot) -> void:
+	game.fx.chips(s.p, 24, Color("f4fbff"))
+	game.fx.puff(s.p, 12, Color("e8f6ff"))
+	game.sfx.play("glass", -4.0)
 
 
 func explode(p: Vector2, who: Fighter, dmg: float, kb: float, r: float) -> void:
@@ -961,10 +1106,14 @@ func _step_shot(s: Shot, h: float) -> bool:
 	var f := s.who
 	var e := f.foe
 	if s.age > s.life:
-		if s.kind in ["bomb", "rocket", "bigbomb"]:
+		if s.kind in ["bomb", "rocket", "bigbomb", "meteor"]:
 			_blast(s)
 		elif s.kind == "flask":
 			_spill(s)
+		elif s.kind == "rocketlet":
+			_burst(s)
+		elif s.kind == "avalanche":
+			_shatter(s)
 		if s.boss:
 			f.armed = true
 		return true
@@ -1004,7 +1153,23 @@ func _step_shot(s: Shot, h: float) -> bool:
 				if s.boss:
 					f.armed = true
 				return true
+	if s.kind == "rocketlet" and randf() < 0.5:
+		game.fx.sparks(s.p - s.v.normalized() * 10, -s.v, 1, Color(2.4, 1.6, 0.6), 200)
+	if s.kind == "meteor" and randf() < 0.6:
+		game.fx.flame(s.p - s.v.normalized() * 20 + Vector2(randf_range(-10, 10), randf_range(-10, 10)), -s.v * 0.1, randf_range(14, 24))
 	s.p += s.v * h
+
+	# 눈사태: 땅을 따라 구르며 커짐. 벽에 부딪히면 부서짐
+	if s.kind == "avalanche":
+		s.r = minf(s.r + 16.0 * h, 62.0)
+		s.rot += s.v.x / s.r * h
+		var top := game.arena.top_below(s.p.x, s.p.y - s.r * 0.5)
+		if s.v.y >= 0.0 and s.p.y + s.r >= top:
+			s.p.y = top - s.r
+			s.v.y = 0.0
+		if game.arena.solid_at(s.p + Vector2(signf(s.v.x) * s.r, 0)):
+			_shatter(s)
+			return true
 
 	# 바닥에 닿는 것: 바나나는 껍질이 되고, 토끼는 상대 쪽으로 깡충
 	if s.kind in ["banana", "bunny"] and s.v.y > 0.0:
@@ -1031,7 +1196,7 @@ func _step_shot(s: Shot, h: float) -> bool:
 		if out.length() < (float(e.w["len"]) + 28.0 if e.whirl > 0.0 else 80.0) + s.r:
 			game.fx.sparks(s.p, out.normalized(), 10, Color(2.2, 2.0, 1.0))
 			game.sfx.play("clang", -6.0)
-			if s.kind in ["hook", "flame", "yoyo", "lure", "bigline"]:
+			if s.kind in SOFT:
 				return true
 			var spd := maxf(s.v.length(), 700.0) * 1.1
 			s.v = out.normalized() * spd
@@ -1044,7 +1209,7 @@ func _step_shot(s: Shot, h: float) -> bool:
 			return false
 
 	# 휘두르는 무기로 튕겨내기 (광선검은 들고만 있어도 튕김)
-	if e.alive and e.armed and e.clash_cd <= 0.0 and e.w["kind"] != "ranged" and s.kind not in ["hook", "boom", "spear", "flame", "fist", "yoyo", "lure", "bigline"] and s.kind not in BIG:
+	if e.alive and e.armed and e.clash_cd <= 0.0 and e.w["kind"] != "ranged" and s.kind not in ["hook", "boom", "spear", "flame", "water", "splash", "fist", "yoyo", "lure", "bigline"] and s.kind not in BIG:
 		var saber: bool = e.w["id"] in ["saber", "umbrella"] and e.can_act()
 		if e.swinging() or saber:
 			var q := Geometry2D.get_closest_point_to_segment(s.p, e.pos[Fighter.HR], e.pos[Fighter.TIP])
@@ -1065,8 +1230,22 @@ func _step_shot(s: Shot, h: float) -> bool:
 
 	# 지형
 	var p := game.arena.solid_at(s.p)
-	if p and s.kind not in ["boom", "orbit", "tornado", "tsunami"]:
+	if p and s.kind not in ["boom", "orbit", "tornado", "tsunami", "avalanche"]:
 		match s.kind:
+			"meteor":
+				_blast(s)
+				return true
+			"rocketlet":
+				_burst(s)
+				return true
+			"snow":
+				game.fx.chips(s.p, 8, Color("f4fbff"))
+				game.sfx.play("hit", -12.0)
+				return true
+			"water":
+				if randf() < 0.3:
+					game.fx.sparks(s.p, Vector2(0, -1), 2, Color(0.8, 1.4, 2.2), 200)
+				return true
 			"bomb", "bigbomb":
 				var r := p.rect
 				if s.p.y - r.position.y < 24:
@@ -1119,9 +1298,33 @@ func _land(s: Shot, e: Fighter, head: bool) -> bool:
 	var d := s.v.normalized()
 	var kb := (d + Vector2(0, -0.3)) * s.kb
 	match s.kind:
-		"rocket", "bomb", "bigbomb":
+		"rocket", "bomb", "bigbomb", "meteor":
 			_blast(s)
 			return true
+		"rocketlet":
+			e.hurt(s.dmg, kb, s.p, head)
+			_burst(s)
+			return true
+		"snow":
+			e.slow = maxf(e.slow, 1.1)
+			game.fx.chips(s.p, 10, Color("f4fbff"))
+		"fireball":
+			e.burn = maxf(e.burn, 0.8)
+			game.fx.puff(s.p, 6, Color("ff9a4a"))
+		"water":
+			# 물줄기: 아주 조금 깎고 계속 밀어냄. 불도 끔
+			e.burn = 0.0
+			e.push(d * s.kb)
+			e.drain(s.dmg)
+			return true
+		"splash":
+			e.burn = 0.0
+			game.fx.sparks(s.p, d, 14, Color(0.8, 1.4, 2.2), 500)
+		"avalanche":
+			s.hit_t = 9.0
+			e.hurt(s.dmg, Vector2(signf(s.v.x) * s.kb, -520), s.p)
+			e.slow = maxf(e.slow, 1.5)
+			return false
 		"yoyo":
 			# 맞히고 바로 손으로 돌아옴
 			e.hurt(s.dmg, kb, s.p, head)
@@ -1449,6 +1652,37 @@ func _draw() -> void:
 			"fish":
 				draw_set_transform(s.p, d.angle(), Vector2(1, 1 if d.x >= 0.0 else -1))
 				Weapons.tuna(self, Vector2.ZERO, 0.42, time + s.age * 2.0)
+			"snow":
+				draw_set_transform(s.p)
+				Weapons.snowball(self, Vector2.ZERO, 11.0, s.age * 10.0)
+			"avalanche":
+				draw_set_transform(s.p)
+				Weapons.snowball(self, Vector2.ZERO, s.r, s.rot)
+			"fireball":
+				draw_circle(Vector2(-10, 0), 16, Color(2.0, 0.6, 0.15, 0.35))
+				draw_circle(Vector2.ZERO, 11, Color(2.4, 1.1, 0.3))
+				draw_circle(Vector2(3, 0), 6, Color(2.8, 2.2, 1.0))
+			"meteor":
+				draw_circle(Vector2(-30, 0), 40, Color(2.0, 0.6, 0.15, 0.3))
+				draw_circle(Vector2(-14, 0), 32, Color(2.4, 1.0, 0.3, 0.45))
+				draw_set_transform(s.p)
+				Weapons.rock(self, Vector2.ZERO, s.r, s.age * 6.0)
+			"water":
+				var u := s.age / s.life
+				draw_circle(Vector2.ZERO, 7 + 9 * u, Color(0.5, 1.0, 1.9, 0.5 * (1.0 - u * 0.7)))
+				draw_circle(Vector2(2, -2), (4 + 3 * u) * (1.0 - u * 0.5), Color(1.4, 1.8, 2.3, 0.85 * (1.0 - u)))
+			"splash":
+				var fade := clampf((s.life - s.age) * 5.0, 0.0, 1.0)
+				draw_circle(Vector2.ZERO, s.r, Color(0.4, 0.9, 1.8, 0.45 * fade))
+				for k in 3:
+					draw_arc(Vector2(-k * 12, 0), s.r - k * 5, -1.1, 1.1, 16, Color(1.2, 1.7, 2.3, (0.9 - k * 0.25) * fade), 6 - k)
+			"rocketlet":
+				Weapons.firework_shell(self, Vector2(-8, 0), 0.0, time)
+			"spark":
+				var col := Color.from_hsv(s.rot, 0.75, 1.0) * 2.2
+				col.a = 1.0
+				draw_line(Vector2(-14, 0), Vector2.ZERO, Color(col, 0.5), 5)
+				draw_circle(Vector2.ZERO, 4, col)
 			"orb":
 				draw_circle(Vector2.ZERO, 24, Color(1.0, 0.5, 2.0, 0.25))
 				draw_arc(Vector2.ZERO, 16, time * 9, time * 9 + 4.5, 20, Color(1.8, 1.0, 2.8), 4)

@@ -23,8 +23,8 @@ const DATA: Array[Dictionary] = [
 	{"id": "hole", "name": "블랙홀 지팡이", "kind": "ranged", "len": 70.0, "dmg": 9.0, "kb": 300.0, "cd": 0.9, "dur": 0.2, "sp": "블랙홀", "sp_cd": 7.0, "rng": 420.0, "col": Color("b27bff")},
 	{"id": "scythe", "name": "사신의 낫", "kind": "melee", "len": 90.0, "dmg": 21.0, "kb": 420.0, "cd": 0.56, "dur": 0.28, "sp": "영혼 수확", "sp_cd": 5.0, "rng": 122.0, "col": Color("ff6f91")},
 	{"id": "glove", "name": "권투 글러브", "kind": "thrust", "len": 22.0, "dmg": 13.0, "kb": 400.0, "cd": 0.26, "dur": 0.17, "sp": "로켓 펀치", "sp_cd": 4.0, "rng": 88.0, "col": Color("ff5a4a")},
-	{"id": "flame", "name": "화염방사기", "kind": "ranged", "len": 54.0, "dmg": 1.5, "kb": 26.0, "cd": 0.06, "dur": 0.2, "sp": "불기둥", "sp_cd": 5.5, "rng": 230.0, "col": Color("ff8a3c")},
-	{"id": "minigun", "name": "기관총", "kind": "ranged", "len": 60.0, "dmg": 2.0, "kb": 60.0, "cd": 0.09, "dur": 0.2, "sp": "총알 폭풍", "sp_cd": 6.0, "rng": 420.0, "col": Color("d6dc7a")},
+	{"id": "flame", "name": "화염방사기", "kind": "ranged", "len": 54.0, "dmg": 1.2, "kb": 26.0, "cd": 0.06, "dur": 0.2, "sp": "불기둥", "sp_cd": 5.5, "rng": 170.0, "col": Color("ff8a3c")},
+	{"id": "minigun", "name": "기관총", "kind": "ranged", "len": 60.0, "dmg": 1.7, "kb": 60.0, "cd": 0.09, "dur": 0.2, "sp": "총알 폭풍", "sp_cd": 6.0, "rng": 420.0, "col": Color("d6dc7a")},
 	{"id": "poison", "name": "독병", "kind": "ranged", "len": 14.0, "dmg": 10.0, "kb": 260.0, "cd": 0.95, "dur": 0.25, "sp": "독안개", "sp_cd": 6.5, "rng": 380.0, "col": Color("9be84a")},
 	{"id": "katana", "name": "카타나", "kind": "melee", "len": 90.0, "dmg": 18.0, "kb": 380.0, "cd": 0.34, "dur": 0.2, "sp": "발도 반격", "sp_cd": 5.0, "rng": 124.0, "col": Color("ffd0dc")},
 	{"id": "pan", "name": "프라이팬", "kind": "melee", "len": 66.0, "dmg": 21.0, "kb": 720.0, "cd": 0.4, "dur": 0.23, "sp": "프라이팬 강타", "sp_cd": 5.0, "rng": 105.0, "col": Color("ffe08a")},
@@ -53,6 +53,11 @@ const DATA: Array[Dictionary] = [
 	{"id": "hat", "name": "마법 모자", "kind": "ranged", "len": 34.0, "dmg": 9.0, "kb": 260.0, "cd": 0.5, "dur": 0.2, "sp": "토끼 소환", "sp_cd": 6.0, "rng": 450.0, "col": Color("c79bff")},
 	{"id": "chainsaw", "name": "전기톱", "kind": "thrust", "len": 78.0, "dmg": 9.0, "kb": 220.0, "cd": 0.2, "dur": 0.16, "sp": "폭주 돌진", "sp_cd": 5.0, "rng": 115.0, "col": Color("ff8a3c")},
 	{"id": "vampire", "name": "흡혈 지팡이", "kind": "ranged", "len": 70.0, "dmg": 9.0, "kb": 240.0, "cd": 0.5, "dur": 0.2, "sp": "생명 흡수", "sp_cd": 7.0, "rng": 400.0, "col": Color("ff4a6a")},
+	{"id": "snowball", "name": "눈덩이", "kind": "ranged", "len": 16.0, "dmg": 9.0, "kb": 260.0, "cd": 0.55, "dur": 0.2, "sp": "눈사태", "sp_cd": 6.5, "rng": 380.0, "col": Color("c8ecff")},
+	{"id": "meteor", "name": "운석 지팡이", "kind": "ranged", "len": 70.0, "dmg": 10.0, "kb": 380.0, "cd": 0.8, "dur": 0.2, "sp": "운석 낙하", "sp_cd": 7.0, "rng": 440.0, "col": Color("ff7a3a")},
+	{"id": "water", "name": "물총", "kind": "ranged", "len": 50.0, "dmg": 0.8, "kb": 70.0, "cd": 0.07, "dur": 0.2, "sp": "물대포 점프", "sp_cd": 5.0, "rng": 240.0, "col": Color("5ab8ff")},
+	{"id": "firework", "name": "폭죽 발사기", "kind": "ranged", "len": 56.0, "dmg": 7.0, "kb": 260.0, "cd": 0.75, "dur": 0.2, "sp": "불꽃놀이", "sp_cd": 6.5, "rng": 460.0, "col": Color("ff5fd2")},
+	{"id": "pickaxe", "name": "곡괭이", "kind": "melee", "len": 80.0, "dmg": 20.0, "kb": 520.0, "cd": 0.5, "dur": 0.26, "sp": "벽 세우기", "sp_cd": 6.0, "rng": 118.0, "col": Color("c9a27a")},
 ]
 
 const INK := Color("1c1c2e")
@@ -417,6 +422,37 @@ static func paint(c: CanvasItem, id: String, t: float) -> void:
 				_pg(c, _v([60, 0, 66, 18 * s, 58, 12 * s, 52, 20 * s]), Color("3c1c2c"), 2.0)
 			c.draw_circle(Vector2(66, 0), 8.5, INK)
 			c.draw_circle(Vector2(66, 0), 6.5, Color(2.0, 0.35, 0.5))
+		"snowball":
+			snowball(c, Vector2(10, 0), 13.0, t)
+		"meteor":
+			_staff(c, Color("5a3a2a"))
+			for k in 3:
+				var a := t * 4.0 + TAU * k / 3.0
+				c.draw_circle(Vector2(68, 0) + Vector2.from_angle(a) * 15.0, 3.0, Color(2.4, 1.2, 0.3))
+			rock(c, Vector2(68, 0), 11.0, t * 2.0)
+		"water":
+			_pg(c, _v([-10, -8, 26, -8, 30, -3, 30, 4, 10, 6, 6, 18, -4, 18, -4, 6, -10, 5]), Color("3f8ae0"))
+			c.draw_line(Vector2(-6, -5), Vector2(24, -5), Color("a8d8ff"), 2.5)
+			_pg(c, _v([0, -26, 18, -26, 18, -9, 0, -9]), Color(0.55, 0.85, 1.25, 0.85), 2.0)
+			c.draw_line(Vector2(3, -14 + sin(t * 6.0) * 2), Vector2(15, -14 + sin(t * 6.0 + 1.0) * 2), Color.WHITE, 1.5)
+			_ln(c, 30, 0, 48, 0, INK, 7)
+			_ln(c, 30, 0, 48, 0, Color("ffd84a"), 4)
+		"firework":
+			_pg(c, _v([-24, -9, 40, -9, 40, 9, -24, 9]), Color("7a3fc0"))
+			for i in 4:
+				c.draw_line(Vector2(-16 + i * 14, -9), Vector2(-10 + i * 14, 9), Color("ffd84a"), 3)
+			_pg(c, _v([-2, 9, 6, 9, 4, 20, -5, 20]), Color("3c4457"), 2.0)
+			_pg(c, _v([40, -12, 56, -12, 56, 12, 40, 12]), Color("e8433f"))
+			firework_shell(c, Vector2(58, 0), 0.0, t)
+		"pickaxe":
+			_ln(c, -14, 0, 70, 0, INK, 8)
+			_ln(c, -13, 0, 70, 0, WOOD, 5)
+			c.draw_line(Vector2(-10, -1.4), Vector2(66, -1.4), Color("c58a55"), 1.5)
+			_ln(c, -14, 0, 0, 0, Color("3c4457"), 6)
+			_pg(c, _v([62, -8, 72, -8, 72, 8, 62, 8]), STEEL_D, 2.0)
+			_pg(c, _v([66, -6, 70, -6, 76, -30, 90, -44, 82, -26, 74, -8]), STEEL)
+			_pg(c, _v([66, 6, 70, 6, 76, 30, 90, 44, 82, 26, 74, 8]), STEEL)
+			c.draw_line(Vector2(72, -10), Vector2(84, -34), Color(1.5, 1.5, 1.6), 1.6)
 
 
 ## at이 몸통 가운데, 머리는 +x 쪽
@@ -580,6 +616,33 @@ static func hook_head(c: CanvasItem, at: Vector2) -> void:
 		var p := PackedVector2Array([at + Vector2(10, 0), at + Vector2(14, 10 * s), at + Vector2(4, 15 * s), at + Vector2(-3, 11 * s)])
 		c.draw_polyline(p, INK, 6)
 		c.draw_polyline(p, STEEL, 3.2)
+
+
+static func snowball(c: CanvasItem, at: Vector2, r: float, rot: float) -> void:
+	c.draw_circle(at, r + 2.5, INK)
+	c.draw_circle(at, r, Color("f4fbff"))
+	c.draw_circle(at + Vector2(r * 0.15, r * 0.2), r * 0.75, Color("d4ecfa"))
+	c.draw_circle(at + Vector2(-r * 0.35, -r * 0.35), r * 0.3, Color.WHITE)
+	for k in 3:
+		var q := at + Vector2.from_angle(rot + TAU * k / 3.0) * r * 0.55
+		c.draw_circle(q, maxf(1.2, r * 0.1), Color("a8cde6"))
+
+
+static func rock(c: CanvasItem, at: Vector2, r: float, rot: float) -> void:
+	var p := PackedVector2Array()
+	for i in 9:
+		p.append(at + Vector2.from_angle(rot + TAU * i / 9.0) * r * (1.0 if i % 2 == 0 else 0.82))
+	_pg(c, p, Color("7a4a3a"), maxf(1.6, r * 0.12))
+	c.draw_circle(at + Vector2(-r * 0.25, -r * 0.2), r * 0.3, Color("a86a4a"))
+	c.draw_circle(at + Vector2(r * 0.3, r * 0.25), r * 0.22, Color(2.2, 0.9, 0.25))
+
+
+static func firework_shell(c: CanvasItem, at: Vector2, rot: float, t: float) -> void:
+	var r := Vector2.from_angle(rot)
+	var u := r.orthogonal()
+	_pg(c, PackedVector2Array([at - r * 4 - u * 6, at + r * 10 - u * 6, at + r * 18, at + r * 10 + u * 6, at - r * 4 + u * 6]), Color("ffd84a"), 2.0)
+	c.draw_line(at + r * 4 - u * 6, at + r * 4 + u * 6, Color("e8433f"), 3)
+	c.draw_circle(at - r * 6, 2.5 + sin(t * 40.0), Color(2.6, 1.6, 0.5))
 
 
 static func boomerang(c: CanvasItem, at: Vector2, rot: float) -> void:

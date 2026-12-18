@@ -64,6 +64,10 @@ func think(h: float) -> void:
 					if s.who != f and s.p.distance_to(hip) < 260 and (hip - s.p).dot(s.v) > 0 and randf() < 0.3 * level:
 						jump_t = 0.1
 	f.ix = move
+	# 맵 공격(프레스, 낙뢰)이 떨어질 자리면 벗어남. 쉬움 단계는 가끔 못 피함
+	var run := ar.danger(hip.x)
+	if run != 0 and (level > 0 or randf() < 0.5):
+		f.ix = run
 	# 반격 자세인 카타나는 잘 안 때림
 	if e.counter > 0.0 and randf() < 0.4 * level:
 		fire = 0.0
@@ -105,6 +109,9 @@ func _sp_range() -> float:
 		"nunchaku": return 160.0
 		"chainsaw": return 300.0
 		"rod", "flute", "vampire": return 440.0
+		"pickaxe": return 200.0
+		"water": return 300.0
+		"snowball": return 520.0
 		"gravity", "banana": return 520.0
 		"shotgun": return 260.0
 		"ice", "guitar", "yoyo": return 210.0

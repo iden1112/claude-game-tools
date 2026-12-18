@@ -1,6 +1,6 @@
 class_name Arena
 extends Node2D
-## 맵 8종의 발판 배치와 규칙(중력, 미끄러움, 용암)
+## 맵 11종의 발판 배치와 규칙(중력, 미끄러움, 용암, 프레스, 낙뢰, 점프 버섯)
 
 class Plat:
 	var rect: Rect2
@@ -9,14 +9,32 @@ class Plat:
 	var amp := Vector2.ZERO
 	var rate := 1.0
 	var vel := Vector2.ZERO
+	var belt := 0.0   # 컨베이어 벨트 속도(+ 오른쪽)
+	var life := 0.0   # 곡괭이 벽: 남은 시간 (0이면 영구 발판)
 	var node: PlatView
+
+## 기계 공장 프레스
+class Press:
+	var x := 0.0
+	var off := 0.0
+	var bottom := 240.0
+	var hit := [-1, -1]  # 선수별로 몇 번째 주기에 맞았는지
+	var slammed := -1
+
+## 번개 봉우리 낙뢰 예고
+class Strike:
+	var p := Vector2.ZERO
+	var t := 1.1
 
 class PlatView extends Node2D:
 	var size := Vector2.ZERO
 	var theme := 0
 	var thin := false
 	func _draw() -> void:
-		Arena.draw_plat(self, size, theme, thin)
+		if theme < 0:
+			Arena.draw_wall(self, size)
+		else:
+			Arena.draw_plat(self, size, theme, thin)
 
 # plats: [x, y, 너비, 높이, 통과 발판(0/1), 움직임x, 움직임y, 속도]
 const MAPS: Array[Dictionary] = [
@@ -28,9 +46,25 @@ const MAPS: Array[Dictionary] = [
 	{"name": "해적선 결투", "spawn": [430, 1170], "y": 530, "sea": 800, "plats": [[180, 610, 520, 300, 0], [900, 610, 520, 300, 0], [700, 596, 200, 22, 1, 0, 34, 1.0], [355, 380, 170, 22, 1], [1075, 380, 170, 22, 1]]},
 	{"name": "사탕 나라", "spawn": [480, 1120], "y": 560, "plats": [[250, 640, 1100, 260, 0], [730, 560, 140, 80, 0], [370, 480, 180, 22, 1, 0, 60, 1.3], [1050, 480, 180, 22, 1, 0, -60, 1.3], [700, 330, 200, 22, 1, 140, 0, 0.8]]},
 	{"name": "달밤 신사", "spawn": [420, 1180], "y": 510, "plats": [[160, 590, 480, 330, 0], [640, 690, 320, 230, 0], [960, 590, 480, 330, 0], [690, 470, 220, 22, 1], [290, 420, 150, 22, 1], [1160, 420, 150, 22, 1]]},
+	# 프레스가 주기적으로 내려찍고, 위쪽 양옆 발판은 바깥으로 흐르는 컨베이어 벨트
+	{"name": "기계 공장", "spawn": [480, 1120], "y": 550, "press": [600.0, 1000.0], "belts": {1: -110.0, 2: 110.0}, "plats": [[240, 640, 1120, 260, 0], [330, 470, 200, 22, 1], [1070, 470, 200, 22, 1], [690, 360, 220, 22, 1]]},
+	# 예고 표시가 뜬 자리에 낙뢰가 떨어짐
+	{"name": "번개 봉우리", "spawn": [400, 1200], "y": 520, "storm": true, "plats": [[180, 620, 400, 300, 0], [700, 570, 200, 350, 0], [1020, 620, 400, 300, 0], [500, 440, 130, 22, 1], [970, 440, 130, 22, 1], [720, 340, 160, 22, 1]]},
+	# 중력이 약하고, 섬 끝의 버섯을 밟으면 높이 튀어 오름
+	{"name": "하늘 정원", "spawn": [440, 1160], "y": 540, "grav": 0.8, "pads": [[275, 640, 70], [1255, 640, 70]], "plats": [[260, 640, 400, 200, 0], [940, 640, 400, 200, 0], [700, 600, 200, 22, 1, 0, 70, 0.9], [300, 400, 170, 22, 1], [1130, 400, 170, 22, 1], [700, 290, 200, 22, 1, 130, 0, 0.6]]},
 ]
 
+const PAD_JUMP := 1250.0
+const PRESS_T := 4.0  # 프레스 한 주기(초)
+
+var game: Game
 var plats: Array[Plat] = []
+var presses: Array[Press] = []
+var strikes: Array[Strike] = []
+var pads: Array = []
+var storm := false
+var storm_t := 0.0
+var storm_turn := 0
 var grav := 1.0
 var slippery := false
 var lava_y := 99999.0
@@ -54,12 +88,25 @@ func load_map(i: int) -> void:
 	lava_y = m.get("lava", 99999.0)
 	spawn = m["spawn"]
 	spawn_y = m["y"]
-	dust = [Color("e9dcae"), Color("8a6a6a"), Color("eefaff"), Color("b9c3e0"), Color("e6c6b4"), Color("d9c49a"), Color("ffd1e6"), Color("c9c3b8")][i]
+	dust = [Color("e9dcae"), Color("8a6a6a"), Color("eefaff"), Color("b9c3e0"), Color("e6c6b4"), Color("d9c49a"), Color("ffd1e6"), Color("c9c3b8"), Color("a9a59a"), Color("9a96a8"), Color("f4f0ff")][i]
+	presses.clear()
+	strikes.clear()
+	for k in m.get("press", []).size():
+		var pr := Press.new()
+		pr.x = m["press"][k]
+		pr.off = k * PRESS_T * 0.5
+		presses.append(pr)
+	storm = m.get("storm", false)
+	storm_t = 2.0
+	storm_turn = randi() % 2
+	pads = m.get("pads", [])
+	var belts: Dictionary = m.get("belts", {})
 	for a: Array in m["plats"]:
 		var p := Plat.new()
 		p.rect = Rect2(a[0], a[1], a[2], a[3])
 		p.base = p.rect.position
 		p.one_way = a[4] == 1
+		p.belt = belts.get(plats.size(), 0.0)
 		if a.size() > 5:
 			p.amp = Vector2(a[5], a[6])
 			p.rate = a[7]
@@ -68,6 +115,8 @@ func load_map(i: int) -> void:
 		p.node.theme = i
 		p.node.thin = p.one_way
 		p.node.position = p.base
+		# 프레스·벨트 화살표·낙뢰 표시가 발판 위에 보이도록
+		p.node.show_behind_parent = i in [8, 9]
 		add_child(p.node)
 		plats.append(p)
 	queue_redraw()
@@ -75,12 +124,137 @@ func load_map(i: int) -> void:
 
 func step(h: float) -> void:
 	t += h
-	for p in plats:
+	for i in range(plats.size() - 1, -1, -1):
+		var p := plats[i]
 		if p.amp != Vector2.ZERO:
 			var n := p.base + p.amp * sin(t * p.rate)
 			p.vel = (n - p.rect.position) / h
 			p.rect.position = n
 			p.node.position = n
+		# 곡괭이 벽: 솟아오르는 모습, 시간이 다 되면 무너짐
+		if p.life > 0.0:
+			p.life -= h
+			p.node.scale.y = minf(1.0, p.node.scale.y + h * 8.0)
+			p.node.modulate.a = minf(1.0, p.life * 3.0)
+			if p.life <= 0.0:
+				if game:
+					game.fx.chips(p.rect.get_center(), 14, Color("8a8478"))
+				p.node.queue_free()
+				plats.remove_at(i)
+	if game:
+		_step_presses()
+		_step_storm(h)
+
+
+## 곡괭이 필살기: 잠깐 서 있는 돌벽
+func add_wall(r: Rect2, life: float) -> void:
+	var p := Plat.new()
+	p.rect = r
+	p.base = r.position
+	p.life = life
+	p.node = PlatView.new()
+	p.node.size = r.size
+	p.node.theme = -1
+	# 바닥에서 솟아오르도록 아래쪽 모서리를 기준으로 그리고 키움 (draw_wall 참고)
+	p.node.position = r.position + Vector2(0, r.size.y)
+	p.node.scale.y = 0.05
+	add_child(p.node)
+	plats.append(p)
+
+
+func pad_at(x: float, top: float) -> bool:
+	for q: Array in pads:
+		if x > q[0] and x < q[0] + q[2] and absf(top - q[1]) < 3.0:
+			return true
+	return false
+
+
+## 프레스 한 주기: 대기 → 경고(흔들림) → 쾅 → 버팀 → 올라감
+func _press_phase(pr: Press) -> float:
+	return fposmod(t + pr.off, PRESS_T)
+
+
+func _step_presses() -> void:
+	for pr in presses:
+		var u := _press_phase(pr)
+		var down := 640.0
+		var up := 240.0
+		if u < 3.1:
+			pr.bottom = up
+		elif u < 3.22:
+			pr.bottom = lerpf(up, down, (u - 3.1) / 0.12)
+		elif u < 3.6:
+			pr.bottom = down
+		else:
+			pr.bottom = lerpf(down, up, (u - 3.6) / 0.4)
+		var cycle := int((t + pr.off) / PRESS_T)
+		if u >= 3.22 and pr.slammed != cycle:
+			pr.slammed = cycle
+			game.fx.chips(Vector2(pr.x, down), 18, dust)
+			game.fx.puff(Vector2(pr.x - 50, down - 6), 6, dust)
+			game.fx.puff(Vector2(pr.x + 50, down - 6), 6, dust)
+			game.shake(10)
+			game.sfx.play("heavy", -2.0)
+		if u < 3.1 or u > 3.4:
+			continue
+		var head := Rect2(pr.x - 55, pr.bottom - 70, 110, 70).grow(6)
+		for f in game.fighters:
+			if not f.alive or pr.hit[f.idx] == cycle or f.burrow > 0.0:
+				continue
+			if head.has_point(f.pos[Fighter.NECK]) or head.has_point(f.pos[Fighter.HIP]) or head.has_point(f.pos[Fighter.HEAD]):
+				pr.hit[f.idx] = cycle
+				var side := signf(f.pos[Fighter.HIP].x - pr.x)
+				if side == 0.0:
+					side = 1.0
+				f.hurt(24, Vector2(side * 700, -260), f.pos[Fighter.NECK])
+				f.stun = maxf(f.stun, 0.8)
+				game.fx.word(f.pos[Fighter.HEAD] + Vector2(0, -40), "쾅!", Color("ffcf4a"), 32)
+
+
+func _step_storm(h: float) -> void:
+	if not storm:
+		return
+	storm_t -= h
+	if storm_t <= 0.0 and game.state != Game.S.ROLL:
+		storm_t = randf_range(2.0, 2.8)
+		storm_turn = 1 - storm_turn
+		var f: Fighter = game.fighters[storm_turn]
+		if f.alive:
+			var x := f.pos[Fighter.HIP].x + f.vel(Fighter.HIP).x * 0.3 + randf_range(-40, 40)
+			var top := top_below(x, f.pos[Fighter.HIP].y - 30)
+			var s := Strike.new()
+			s.p = Vector2(x, top if top < 9000.0 else f.pos[Fighter.HIP].y + 300.0)
+			strikes.append(s)
+			game.sfx.play("tick", -2.0)
+	for i in range(strikes.size() - 1, -1, -1):
+		var s := strikes[i]
+		s.t -= h
+		if s.t > 0.0:
+			continue
+		strikes.remove_at(i)
+		game.fx.bolt(Vector2(s.p.x + randf_range(-60, 60), -700), s.p, Color("fff06a"), 12, 0.35)
+		game.fx.flash(s.p, 110, Color(2.4, 2.3, 1.2), 0.16)
+		game.fx.sparks(s.p, Vector2.UP, 20, Color(2.4, 2.1, 0.8), 700)
+		game.sfx.play("zap", 3.0)
+		game.shake(12)
+		for f in game.fighters:
+			var q := f.pos[Fighter.HIP]
+			if f.alive and f.burrow <= 0.0 and absf(q.x - s.p.x) < 58.0 and q.y < s.p.y + 20.0 and q.y > s.p.y - 400.0:
+				f.hurt(18, Vector2(signf(q.x - s.p.x) * 250, -520), f.pos[Fighter.NECK])
+				f.stun = maxf(f.stun, 0.5)
+				game.fx.word(f.pos[Fighter.HEAD] + Vector2(0, -40), "찌릿!", Color("fff06a"), 30)
+
+
+## AI용: x 근처에 곧 공격이 떨어지는지. 떨어지면 피할 방향(-1/1), 아니면 0
+func danger(x: float) -> int:
+	for pr in presses:
+		var u := _press_phase(pr)
+		if u > 2.4 and u < 3.4 and absf(x - pr.x) < 95.0:
+			return 1 if x >= pr.x else -1
+	for s in strikes:
+		if absf(x - s.p.x) < 85.0:
+			return 1 if x >= s.p.x else -1
+	return 0
 
 
 func top_below(x: float, y: float) -> float:
@@ -99,12 +273,18 @@ func solid_at(q: Vector2) -> Plat:
 
 
 func _process(_d: float) -> void:
-	if map in [1, 3, 4, 5]:
+	if map in [1, 3, 4, 5, 8, 9, 10]:
 		queue_redraw()
 
 
 func _draw() -> void:
-	if map == 1:
+	if map == 8:
+		_draw_factory()
+	elif map == 9:
+		_draw_storm()
+	elif map == 10:
+		_draw_pads()
+	elif map == 1:
 		# 용암: 물결 세 겹
 		for k in 3:
 			var pts := PackedVector2Array()
@@ -183,6 +363,91 @@ func _draw() -> void:
 			draw_rect(Rect2(x - 30, 452, 60, 40), Color("1c1c2e"))
 			draw_rect(Rect2(x - 26, 456, 52, 32), Color("a9a5b8"))
 			draw_rect(Rect2(x - 16, 462, 32, 20), Color(2.2, 1.5, 0.6))
+
+
+func _draw_factory() -> void:
+	var ink := Color("1c1c2e")
+	# 컨베이어 벨트: 흐르는 쪽으로 움직이는 화살표
+	for p in plats:
+		if p.belt == 0.0:
+			continue
+		var r := p.rect
+		var dir := signf(p.belt)
+		for k in int(r.size.x / 40.0):
+			var x := r.position.x + fposmod(k * 40.0 + t * p.belt, r.size.x - 16.0) + 8.0
+			var y := r.position.y + 11.0
+			draw_colored_polygon(PackedVector2Array([Vector2(x - dir * 6, y - 6), Vector2(x + dir * 6, y), Vector2(x - dir * 6, y + 6)]), Color(2.0, 1.5, 0.4))
+		for x: float in [r.position.x + 8.0, r.end.x - 8.0]:
+			draw_circle(Vector2(x, r.position.y + 11), 9, ink)
+			draw_circle(Vector2(x, r.position.y + 11), 6, Color("8d9bb3"))
+			draw_line(Vector2(x, r.position.y + 11), Vector2(x, r.position.y + 11) + Vector2.from_angle(t * p.belt * 0.1) * 6, ink, 2)
+	# 프레스
+	for pr in presses:
+		var u := _press_phase(pr)
+		var warn := u > 2.2 and u < 3.1
+		var jit := randf_range(-2.5, 2.5) if warn else 0.0
+		var b := pr.bottom
+		var x := pr.x + jit
+		draw_rect(Rect2(x - 14, -700, 28, b - 60 + 700), ink)
+		draw_rect(Rect2(x - 10, -700, 20, b - 60 + 700), Color("8d9bb3"))
+		draw_rect(Rect2(x - 10, -700, 6, b - 60 + 700), Color("c9d2e6"))
+		draw_rect(Rect2(x - 58, b - 73, 116, 73), ink)
+		draw_rect(Rect2(x - 54, b - 69, 108, 65), Color("59627a"))
+		for k in 5:
+			var sx := x - 54 + k * 24.0
+			draw_colored_polygon(PackedVector2Array([Vector2(sx, b - 20), Vector2(sx + 12, b - 20), Vector2(sx + 24, b - 4), Vector2(sx + 12, b - 4)]), Color("ffc94a"))
+		var lamp := Color(2.6, 0.5, 0.3) if warn and fmod(t, 0.2) < 0.1 else Color("6b2a2a")
+		draw_circle(Vector2(x, b - 46), 9, ink)
+		draw_circle(Vector2(x, b - 46), 6, lamp)
+		# 바닥에 경고 띠
+		if warn:
+			var a := 0.25 + 0.25 * sin(t * 30.0)
+			draw_rect(Rect2(pr.x - 55, 600, 110, 40), Color(2.2, 0.4, 0.2, a))
+
+
+func _draw_storm() -> void:
+	for s in strikes:
+		var k := 1.0 - s.t / 1.1
+		var a := 0.35 + 0.35 * sin(t * 28.0)
+		draw_arc(s.p + Vector2(0, -4), 58, PI, TAU, 24, Color(2.4, 2.2, 0.5, a), 5)
+		draw_line(s.p + Vector2(-58, -4), s.p + Vector2(58, -4), Color(2.4, 2.2, 0.5, a), 5)
+		draw_rect(Rect2(s.p.x - 58, s.p.y - 400 * k, 116, 400 * k), Color(1.6, 1.5, 0.4, 0.08 + 0.08 * k))
+		# 위에 모이는 먹구름
+		for i in 5:
+			draw_circle(Vector2(s.p.x - 60 + i * 30, -120 + sin(i * 1.7) * 10), 34.0 * (0.6 + 0.4 * k), Color(0.2, 0.2, 0.3, 0.7))
+
+
+func _draw_pads() -> void:
+	var ink := Color("1c1c2e")
+	for q: Array in pads:
+		var x: float = q[0]
+		var y: float = q[1]
+		var w: float = q[2]
+		var sq := 1.0 + 0.06 * sin(t * 6.0 + x)
+		draw_rect(Rect2(x + w * 0.5 - 9, y - 22, 18, 22), ink)
+		draw_rect(Rect2(x + w * 0.5 - 6, y - 22, 12, 22), Color("fff1dc"))
+		var cap := PackedVector2Array()
+		for i in 15:
+			cap.append(Vector2(x + w * 0.5, y - 20) + Vector2.from_angle(PI + PI * i / 14.0) * Vector2(w * 0.5 + 6, 30 * sq))
+		draw_colored_polygon(cap, ink)
+		for i in cap.size():
+			cap[i] = Vector2(x + w * 0.5, y - 20) + (cap[i] - Vector2(x + w * 0.5, y - 20)) * 0.86
+		draw_colored_polygon(cap, Color("ff5d8f"))
+		for d: Vector2 in [Vector2(-14, -12), Vector2(10, -20), Vector2(20, -8)]:
+			draw_circle(Vector2(x + w * 0.5, y - 20) + d, 4.5, Color("fff6fb"))
+
+
+## 곡괭이 벽 (원점이 아래 왼쪽 모서리)
+static func draw_wall(c: CanvasItem, s: Vector2) -> void:
+	var ink := Color("1c1c2e")
+	c.draw_rect(Rect2(-3, -s.y - 3, s.x + 6, s.y + 3), ink)
+	c.draw_rect(Rect2(0, -s.y, s.x, s.y), Color("8a8478"))
+	for r in int(s.y / 22.0):
+		var y := -s.y + r * 22.0
+		c.draw_line(Vector2(0, y), Vector2(s.x, y), Color("5e594f"), 2)
+		var x := s.x * (0.5 if r % 2 == 0 else 0.25)
+		c.draw_line(Vector2(x, y), Vector2(x, y + 22), Color("5e594f"), 2)
+	c.draw_rect(Rect2(0, -s.y, 6, s.y), Color("a9a395"))
 
 
 static func _box(c: CanvasItem, x: float, y: float, w: float, h: float, col: Color) -> void:
@@ -362,6 +627,65 @@ static func draw_plat(c: CanvasItem, s: Vector2, th: int, thin: bool) -> void:
 					moss.append(Vector2(w - (i + 0.5) * w / n, 8 + (8 if i % 2 == 0 else 0) + rng.randf() * 5))
 				c.draw_colored_polygon(moss, Color("4f8a5c"))
 				_box(c, -5, -4, w + 10, 5, Color("7fbf7a"))
+		8:
+			# 기계 공장: 철판과 경고 줄무늬
+			_box(c, -3, -3, w + 6, h + 6, ink)
+			if thin:
+				_box(c, 0, 0, w, h, Color("3c4457"))
+				_box(c, 0, 0, w, 4, Color("8d9bb3"))
+				_box(c, 0, h - 4, w, 4, Color("2a2f3e"))
+			else:
+				_grad(c, 0, 0, w, h, Color("6d7896"), Color("2f3547"))
+				for i in int(w / 40.0) + 1:
+					c.draw_colored_polygon(PackedVector2Array([Vector2(i * 40, 4), Vector2(minf(w, i * 40 + 20), 4), Vector2(minf(w, i * 40 + 34), 18), Vector2(minf(w, i * 40 + 14), 18)]), Color("ffc94a"))
+				_box(c, 0, 0, w, 4, Color("c9d2e6"))
+				for i in int(w / 120.0):
+					var x := i * 120.0 + 40
+					c.draw_rect(Rect2(x, 50, 80, h - 70), Color("4d566f"))
+					c.draw_rect(Rect2(x, 50, 80, 4), Color("8b96b3"))
+					for k in 4:
+						c.draw_circle(Vector2(x + 6 + (k % 2) * 68, 58 + (k >> 1) * (h - 86)), 3, Color("2a2f3e"))
+		9:
+			# 번개 봉우리: 어두운 바위
+			_box(c, -3, -3, w + 6, h + 6, ink)
+			if thin:
+				_grad(c, 0, 0, w, h, Color("7a7690"), Color("4a4660"))
+				_box(c, 0, 0, w, 4, Color("a9a5c0"))
+			else:
+				_grad(c, 0, 0, w, h, Color("5a5670"), Color("26233a"))
+				for i in 12:
+					var x := rng.randf_range(10, w - 60)
+					var y := rng.randf_range(30, h - 40)
+					c.draw_colored_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + 40, y - 8), Vector2(x + 56, y + 14), Vector2(x + 18, y + 26)]), Color(0.4, 0.38, 0.55, 0.5))
+				# 바위틈의 번개 자국
+				for i in 2:
+					var q := Vector2(rng.randf_range(30, w - 30), 30)
+					for k in 3:
+						var n := q + Vector2(rng.randf_range(-20, 20), rng.randf_range(20, 40))
+						c.draw_line(q, n, Color(1.8, 1.7, 0.5, 0.6), 2.5)
+						q = n
+				_box(c, 0, 0, w, 6, Color("8a86a0"))
+		10:
+			# 하늘 정원: 떠 있는 섬과 구름 발판
+			if thin:
+				for i in int(w / 30.0) + 1:
+					var x := minf(i * 30.0 + 10.0, w - 10.0)
+					c.draw_circle(Vector2(x, h * 0.5 + 2), 17, Color("c9c0e8"))
+				for i in int(w / 30.0) + 1:
+					var x := minf(i * 30.0 + 10.0, w - 10.0)
+					c.draw_circle(Vector2(x, h * 0.5 - 2), 15, Color("ffffff"))
+			else:
+				var pts := PackedVector2Array([Vector2(-6, 0), Vector2(w + 6, 0), Vector2(w - 10, h * 0.5), Vector2(w * 0.7, h * 0.95), Vector2(w * 0.5, h * 1.25), Vector2(w * 0.3, h * 0.95), Vector2(10, h * 0.5)])
+				c.draw_colored_polygon(pts, ink)
+				var inner := PackedVector2Array()
+				for q: Vector2 in pts:
+					inner.append(Vector2(w * 0.5, h * 0.4) + (q - Vector2(w * 0.5, h * 0.4)) * 0.97)
+				c.draw_polygon(inner, PackedColorArray([Color("a3784f"), Color("a3784f"), Color("7a5236"), Color("5a3a2a"), Color("4a2e22"), Color("5a3a2a"), Color("7a5236")]))
+				for i in 10:
+					var x := rng.randf_range(30, w - 30)
+					var y := rng.randf_range(30, h * 0.7)
+					c.draw_circle(Vector2(x, y), rng.randf_range(5, 10), Color("8a6440"))
+				_grass(c, rng, w, 14)
 
 
 static func _grass(c: CanvasItem, rng: RandomNumberGenerator, w: float, d: float) -> void:

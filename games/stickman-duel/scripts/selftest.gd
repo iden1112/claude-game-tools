@@ -6,11 +6,13 @@ extends Node
 var game: Game
 var shots := false
 var falls := [0, 0]
-var lose := [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]
+var lose := []
 
 
 func _ready() -> void:
 	game.testing = true
+	for i in Arena.MAPS.size():
+		lose.append([0, 0])
 	if "--wall" in OS.get_cmdline_user_args():
 		_wall()
 	elif "--drift" in OS.get_cmdline_user_args():

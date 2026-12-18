@@ -49,6 +49,7 @@ func _ready() -> void:
 	backdrop = Backdrop.new()
 	add_child(backdrop)
 	arena = Arena.new()
+	arena.game = self
 	add_child(arena)
 	body_view = Node2D.new()
 	body_view.draw.connect(_draw_bodies)

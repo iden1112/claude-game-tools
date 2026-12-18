@@ -287,6 +287,8 @@ func _control(ar: Arena) -> void:
 			a -= face * absf(d.x) * 0.00022
 		if w["id"] in ["bomb", "poison"]:
 			a -= face * clampf(absf(d.x) * 0.0016, 0.25, 0.8)
+		if w["id"] == "snowball":
+			a -= face * clampf(absf(d.x) * 0.0009, 0.1, 0.5)
 		if dash <= 0.0:
 			aim = rotate_toward(aim, a, 6.5 * H)
 	# 좌우 이동
@@ -333,10 +335,20 @@ func _control(ar: Arena) -> void:
 		var dy := (top - h - pos[HIP].y) * 0.22 * muscle
 		pos[HIP].y += dy
 		prev[HIP].y = lerpf(prev[HIP].y + dy, pos[HIP].y, 0.45)
-		if plat.vel != Vector2.ZERO:
+		# 움직이는 발판과 컨베이어 벨트가 몸을 실어 나름
+		var carry := plat.vel + Vector2(plat.belt, 0)
+		if carry != Vector2.ZERO:
 			for i in 12:
-				pos[i] += plat.vel * H
-				prev[i] += plat.vel * H
+				pos[i] += carry * H
+				prev[i] += carry * H
+		# 점프 버섯: 밟으면 높이 튀어 오름
+		if not dn and jump_lock <= 0.0 and ar.pad_at(pos[HIP].x, top):
+			jump_lock = 0.2
+			jumps = 1
+			set_vy(-Arena.PAD_JUMP)
+			grounded = false
+			game.sfx.play("jump", -2.0)
+			game.fx.puff(pos[HIP] + Vector2(0, 44), 8, ar.dust)
 	else:
 		air_t += H
 		if air_t > 0.1 and jumps == 2:
@@ -467,7 +479,7 @@ func _pose() -> void:
 		_pull(HL, sh + Vector2.from_angle(dagger_ang()) * 36.0, 0.5)
 	elif leaning:
 		_pull(HL, pos[NECK] + Vector2(wall * 14, -14), 0.35)
-	elif w["id"] in ["hammer", "bat", "spear", "shotgun", "rocket", "bow", "scythe", "flame", "minigun", "katana", "guitar", "fish", "sniper", "trident", "drill", "rod", "chainsaw"]:
+	elif w["id"] in ["hammer", "bat", "spear", "shotgun", "rocket", "bow", "scythe", "flame", "minigun", "katana", "guitar", "fish", "sniper", "trident", "drill", "rod", "chainsaw", "water", "firework", "pickaxe"]:
 		var grip := pos[HR] + (pos[TIP] - pos[HR]).normalized() * (16.0 if w["id"] != "bow" else -12.0)
 		_pull(HL, grip, 0.35)
 	else:

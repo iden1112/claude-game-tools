@@ -21,7 +21,7 @@ class Air extends Node2D:
 			bits.append([Vector2(randf(), randf()), randf_range(0.4, 1.0), randf() * TAU])
 	func _process(d: float) -> void:
 		size = get_viewport_rect().size
-		var v: Vector2 = [Vector2(-0.05, 0.035), Vector2(0.02, -0.09), Vector2(-0.03, 0.08), Vector2(-0.006, 0.0), Vector2(0.03, -0.012), Vector2(-0.07, 0.006), Vector2(0.006, 0.05), Vector2(-0.04, 0.045)][theme]
+		var v: Vector2 = [Vector2(-0.05, 0.035), Vector2(0.02, -0.09), Vector2(-0.03, 0.08), Vector2(-0.006, 0.0), Vector2(0.03, -0.012), Vector2(-0.07, 0.006), Vector2(0.006, 0.05), Vector2(-0.04, 0.045), Vector2(0.01, -0.03), Vector2(-0.08, 0.5), Vector2(0.04, 0.0)][theme]
 		for b: Array in bits:
 			b[2] += d * 1.6
 			var p: Vector2 = b[0]
@@ -45,6 +45,9 @@ class Air extends Node2D:
 					draw_set_transform(p, a)
 					draw_colored_polygon(PackedVector2Array([Vector2(-4, 0) * k * 1.5, Vector2(0, -3) * k * 1.5, Vector2(4, 0) * k * 1.5, Vector2(0, 3) * k * 1.5]), Color(1.0, 0.72, 0.84, 0.85))
 					draw_set_transform(Vector2.ZERO)
+				8: draw_circle(p, 2.4 * k, Color(1.6, 1.2, 0.6, 0.35 + 0.3 * sin(a * 2.0)))
+				9: draw_line(p, p + Vector2(-0.16, 1.0) * 16.0 * k, Color(0.7, 0.8, 1.1, 0.5), 1.6)
+				10: draw_circle(p, 3.0 * k, Color(1.0, 0.85, 0.95, 0.6))
 
 var sheets: Array[Sheet] = []
 var air: Air
@@ -91,6 +94,98 @@ static func paint(c: CanvasItem, th: int, d: int) -> void:
 		5: _sea(c, d, r)
 		6: _candy(c, d, r)
 		7: _shrine(c, d, r)
+		8: _factory(c, d, r)
+		9: _peaks(c, d, r)
+		10: _skygarden(c, d, r)
+
+
+static func _factory(c: CanvasItem, d: int, r: RandomNumberGenerator) -> void:
+	match d:
+		0:
+			_sky(c, [Color("2a2a3a"), Color("4a3f4f"), Color("8a5a4a"), Color("d08a4a")])
+			for i in 6:
+				_cloud(c, Vector2(-1000 + i * 380 + r.randf() * 60, -380 + r.randf() * 160), r.randf_range(1.0, 1.8), Color("5a4a55"), Color("3a3040"))
+		1:
+			# 굴뚝과 연기
+			var x := -1100.0
+			while x < 1100.0:
+				var w := r.randf_range(90, 180)
+				var h := r.randf_range(120, 260)
+				c.draw_rect(Rect2(x, 300 - h, w, 320 + h), Color("4a3f55"))
+				if r.randf() < 0.6:
+					var cx := x + w * 0.5
+					c.draw_rect(Rect2(cx - 14, 300 - h - 170, 28, 170), Color("3f3548"))
+					c.draw_rect(Rect2(cx - 16, 300 - h - 150, 32, 10), Color("c2472f"))
+					for k in 4:
+						c.draw_circle(Vector2(cx + k * 22, 300 - h - 190 - k * 40), 22 + k * 8, Color(0.5, 0.45, 0.5, 0.35 - k * 0.07))
+				x += w + r.randf_range(20, 80)
+		2:
+			# 톱니바퀴 실루엣
+			for i in 8:
+				var p := Vector2(-1000 + i * 270 + r.randf() * 80, r.randf_range(160, 300))
+				var s := r.randf_range(50, 110)
+				var g := PackedVector2Array()
+				for k in 24:
+					g.append(p + Vector2.from_angle(TAU * k / 24.0) * (s if k % 2 == 0 else s * 0.82))
+				c.draw_colored_polygon(g, Color("3a3248"))
+				c.draw_circle(p, s * 0.3, Color("2a2438"))
+		3:
+			c.draw_rect(Rect2(-1200, 380, 2400, 300), Color("2a2438"))
+			for i in 24:
+				var x := -1150.0 + i * 100
+				c.draw_line(Vector2(x, 380), Vector2(x + 50, 330), Color("3f3548"), 6)
+				c.draw_line(Vector2(x + 50, 330), Vector2(x + 100, 380), Color("3f3548"), 6)
+			c.draw_line(Vector2(-1200, 330), Vector2(1200, 330), Color("3f3548"), 6)
+
+
+static func _peaks(c: CanvasItem, d: int, r: RandomNumberGenerator) -> void:
+	match d:
+		0:
+			_sky(c, [Color("12122a"), Color("262848"), Color("3e3e66"), Color("5e5a80")])
+			for i in 9:
+				_cloud(c, Vector2(-1050 + i * 260 + r.randf() * 60, -420 + r.randf() * 220), r.randf_range(1.0, 2.0), Color("3a3a58"), Color("252540"))
+			# 멀리서 치는 번개
+			for i in 3:
+				var p := Vector2(r.randf_range(-900, 900), -300)
+				var pts := PackedVector2Array([p])
+				for k in 6:
+					p += Vector2(r.randf_range(-30, 30), 70)
+					pts.append(p)
+				c.draw_polyline(pts, Color(1.2, 1.2, 1.6, 0.35), 3)
+		1:
+			for i in 8:
+				var x := -1050.0 + i * 280 + r.randf() * 80
+				var h := r.randf_range(320, 520)
+				var w := r.randf_range(140, 220)
+				c.draw_colored_polygon(PackedVector2Array([Vector2(x - w, 360), Vector2(x - 20, 360 - h), Vector2(x + 20, 360 - h + 30), Vector2(x + w, 360)]), Color("2e2c48"))
+				c.draw_colored_polygon(PackedVector2Array([Vector2(x - 20, 360 - h), Vector2(x - 50, 360 - h + 70), Vector2(x - 10, 360 - h + 50), Vector2(x + 20, 360 - h + 30)]), Color("7a7896"))
+		2:
+			_hill(c, 280, 60, 1.4, Color("24223a"), Color("1a182c"), 0.9)
+		3:
+			_hill(c, 420, 30, 3.1, Color("1a182c"), Color("121022"), 0.6)
+
+
+static func _skygarden(c: CanvasItem, d: int, r: RandomNumberGenerator) -> void:
+	match d:
+		0:
+			_sky(c, [Color("7ab8ff"), Color("a8d4ff"), Color("ffe0f0"), Color("fff6e8")])
+			_disc(c, Vector2(-380, -260), 60, Color(1.5, 1.4, 1.1), Color("fff6cf"))
+			for i in 8:
+				_cloud(c, Vector2(-1000 + i * 290 + r.randf() * 80, -400 + r.randf() * 300), r.randf_range(0.7, 1.5), Color("ffffff"), Color("d8e4f8"))
+		1:
+			# 멀리 떠 있는 섬들
+			for i in 6:
+				var p := Vector2(-950 + i * 380 + r.randf() * 100, r.randf_range(-120, 120))
+				var w := r.randf_range(80, 150)
+				c.draw_colored_polygon(PackedVector2Array([p + Vector2(-w, 0), p + Vector2(w, 0), p + Vector2(w * 0.3, w * 0.8), p + Vector2(0, w * 1.1), p + Vector2(-w * 0.4, w * 0.7)]), Color("b89ac8"))
+				c.draw_rect(Rect2(p.x - w, p.y - 10, w * 2, 12), Color("9ad08a"))
+				_tree(c, p + Vector2(w * 0.3, -6), 0.6, Color("9ad08a"), Color("6aa86a"))
+		2:
+			for i in 10:
+				_cloud(c, Vector2(-1100 + i * 240 + r.randf() * 60, 260 + r.randf() * 80), r.randf_range(1.2, 2.0), Color("ffffff"), Color("dde6f6"))
+		3:
+			for i in 12:
+				_cloud(c, Vector2(-1100 + i * 200 + r.randf() * 50, 440 + r.randf() * 40), r.randf_range(1.5, 2.4), Color("f4f0ff"), Color("d0cce8"))
 
 
 static func _sky(c: CanvasItem, cols: Array) -> void:
