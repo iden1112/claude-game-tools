@@ -10,6 +10,10 @@ var lose := []
 
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--bench="):
+			_bench(int(arg.substr(8)))
+			return
 	game.testing = true
 	for i in Arena.MAPS.size():
 		lose.append([0, 0])
@@ -245,4 +249,40 @@ func _drift() -> void:
 		game.step()
 		top = minf(top, f.pos[Fighter.HIP].y)
 	print("점프 높이 %d" % (y - top))
+	get_tree().quit()
+
+## 그래픽별 프레임 시간 재기: godot --path . -- --bench=1 (높음) / --bench=2 (낮음)
+func _bench(q: int) -> void:
+	game.sfx.muted = true
+	if q == 9:  # 메뉴 화면만 찍기
+		game.gfx = 0
+		game.auto_low = true
+		game.apply_gfx()
+		game.hud.refresh()
+		for i in 15:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/tmp/bench_9.png")
+		get_tree().quit()
+		return
+	game.gfx = q
+	game.apply_gfx()
+	game.state = Game.S.FIGHT
+	game.weapon = [3, 7]
+	game._setup_round(1)
+	game.brains = [Ai.new(game.fighters[0], 2), Ai.new(game.fighters[1], 2)]
+	game.hud.refresh()
+	for i in 10:
+		await get_tree().process_frame
+	var t0 := Time.get_ticks_usec()
+	var n := 40
+	for i in n:
+		if game.state != Game.S.FIGHT:
+			game.state = Game.S.FIGHT
+			game._setup_round(1)
+			game.brains = [Ai.new(game.fighters[0], 2), Ai.new(game.fighters[1], 2)]
+		await get_tree().process_frame
+	print("BENCH q=%d %.2fms/frame  size=%s" % [q, (Time.get_ticks_usec() - t0) / 1000.0 / n, get_viewport().get_visible_rect().size])
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/bench_%d.png" % q)
 	get_tree().quit()

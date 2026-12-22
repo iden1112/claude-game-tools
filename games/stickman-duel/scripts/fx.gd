@@ -15,10 +15,11 @@ class Bit:
 	var pts := PackedVector2Array()
 
 var bits: Array[Bit] = []
+var low := false  # 낮은 그래픽: 조각 수와 원 둘레 점 수를 줄임
 
 
 func _add(k: int, p: Vector2, v: Vector2, r: float, life: float, col: Color, g := 0.0) -> Bit:
-	if bits.size() > 500:
+	if bits.size() > (220 if low else 500):
 		bits.pop_front()
 	var b := Bit.new()
 	b.kind = k
@@ -33,17 +34,23 @@ func _add(k: int, p: Vector2, v: Vector2, r: float, life: float, col: Color, g :
 
 
 func sparks(p: Vector2, dir: Vector2, n: int, col: Color, spd := 520.0) -> void:
+	if low:
+		n = (n + 1) / 2
 	for i in n:
 		var a := dir.angle() + randf_range(-0.9, 0.9) if dir != Vector2.ZERO else randf() * TAU
 		_add(0, p, Vector2.from_angle(a) * randf_range(0.25, 1.0) * spd, randf_range(2.0, 4.5), randf_range(0.18, 0.45), col, 900)
 
 
 func chips(p: Vector2, n: int, col: Color) -> void:
+	if low:
+		n = (n + 1) / 2
 	for i in n:
 		_add(5, p, Vector2(randf_range(-260, 260), randf_range(-420, -60)), randf_range(3, 7), randf_range(0.4, 0.9), col, 1500)
 
 
 func puff(p: Vector2, n: int, col: Color) -> void:
+	if low:
+		n = (n + 1) / 2
 	for i in n:
 		_add(1, p + Vector2(randf_range(-12, 12), randf_range(-4, 4)), Vector2(randf_range(-90, 90), randf_range(-50, 5)), randf_range(6, 13), randf_range(0.3, 0.6), Color(col, 0.75))
 
@@ -77,7 +84,7 @@ func boom(p: Vector2, r: float, col: Color) -> void:
 	flash(p, r * 0.9, Color(2.6, 2.2, 1.4), 0.14)
 	ring(p, r * 1.25, Color(col.r * 1.6, col.g * 1.6, col.b * 1.6), 0.4)
 	sparks(p, Vector2.ZERO, 26, Color(2.4, 1.3, 0.4), 800)
-	for i in 14:
+	for i in (7 if low else 14):
 		var d := Vector2.from_angle(randf() * TAU)
 		_add(1, p + d * r * 0.25, d * randf_range(40, 220), randf_range(16, 34), randf_range(0.4, 0.9), Color("ff9a4a") if i % 3 == 0 else Color("5a5266"))
 
@@ -107,7 +114,7 @@ func _draw() -> void:
 		match b.kind:
 			0: draw_line(b.p, b.p - b.v * 0.03, Color(b.col, k), b.r * k + 0.6)
 			1: draw_circle(b.p, b.r * (0.6 + u * 0.9), Color(b.col, b.col.a * k))
-			2: draw_arc(b.p, maxf(1.0, b.r * sqrt(u)), 0, TAU, 48, Color(b.col, k), 2.0 + 11.0 * k)
+			2: draw_arc(b.p, maxf(1.0, b.r * sqrt(u)), 0, TAU, 20 if low else 48, Color(b.col, k), 2.0 + 11.0 * k)
 			3:
 				var w := font.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(b.r)).x
 				var at := b.p - Vector2(w * 0.5, 0)

@@ -25,6 +25,8 @@ var two_player := false
 var level := 1
 var goal := 5
 var every_round := true
+var gfx := 0           # 그래픽: 0 자동, 1 높음, 2 낮음
+var auto_low := false  # 자동일 때 느려서 낮음으로 바꿨는지(저장됨)
 
 var weapon := [0, 0]
 var score := [0, 0]
@@ -42,6 +44,11 @@ var shake_v := 0.0
 var sudden := false
 var testing := false
 var last_tick := -1
+var env: Environment
+var low := false       # 지금 낮은 그래픽인지
+var fps_t := 0.0       # 프레임 속도 재는 구간 길이
+var fps_n := 0
+var fps_wait := 2.5    # 시작 직후 로딩 끊김은 세지 않음
 
 
 func _ready() -> void:
@@ -66,7 +73,7 @@ func _ready() -> void:
 	cam.position = Vector2(800, 480)
 	add_child(cam)
 	cam.make_current()
-	var env := Environment.new()
+	env = Environment.new()
 	env.background_mode = Environment.BG_CANVAS
 	env.background_canvas_max_layer = 5
 	env.glow_enabled = true
@@ -81,9 +88,10 @@ func _ready() -> void:
 	hud.game = self
 	add_child(hud)
 	_load()
+	apply_gfx()
 	to_menu()
 	var args := OS.get_cmdline_user_args()
-	if "--selftest" in args or "--shots" in args:
+	if "--selftest" in args or "--shots" in args or Array(args).any(func(x: String) -> bool: return x.begins_with("--bench=")):
 		var t: Node = load("res://scripts/selftest.gd").new()
 		t.set("game", self)
 		t.set("shots", "--shots" in args)
@@ -100,17 +108,57 @@ func _load() -> void:
 			every_round = c.get_value("g", "every_round", true)
 		wins = c.get_value("g", "wins", 0)
 		sfx.muted = c.get_value("g", "muted", false)
+		gfx = c.get_value("g", "gfx", 0)
+		auto_low = c.get_value("g", "auto_low", false)
 
 
 func save() -> void:
 	if testing:
 		return
 	var c := ConfigFile.new()
-	for k: String in ["level", "goal", "every_round", "wins"]:
+	for k: String in ["level", "goal", "every_round", "wins", "gfx", "auto_low"]:
 		c.set_value("g", k, get(k))
 	c.set_value("g", "version", 2)
 	c.set_value("g", "muted", sfx.muted)
 	c.save("user://settings.cfg")
+
+
+## 그래픽 품질 적용. 낮음: 빛 번짐·HDR·계단 방지를 끄고, 기본 해상도(1280x720)로 그린 뒤 늘려서 보여 줌
+func apply_gfx() -> void:
+	var l := gfx == 2 or (gfx == 0 and auto_low)
+	low = l
+	env.glow_enabled = not l
+	var vp := get_viewport()
+	vp.use_hdr_2d = not l
+	vp.msaa_2d = Viewport.MSAA_DISABLED if l else Viewport.MSAA_2X
+	get_tree().root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT if l else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	fx.low = l
+	backdrop.air.low = l
+	fps_t = 0.0
+	fps_n = 0
+	fps_wait = 2.5
+
+
+## 자동 모드: 3초 동안 평균 45프레임이 안 나오면 낮은 그래픽으로 바꿈
+func _watch_fps(d: float) -> void:
+	if gfx != 0 or auto_low or testing or paused:
+		return
+	if fps_wait > 0.0:
+		fps_wait -= d
+		return
+	if d > 0.5:  # 탭을 내렸다 올린 것 같은 큰 끊김은 무시
+		return
+	fps_t += d
+	fps_n += 1
+	if fps_t >= 3.0:
+		if fps_n / fps_t < 45.0:
+			auto_low = true
+			apply_gfx()
+			save()
+			hud.refresh()
+			hud.toast("렉이 걸려서 그래픽을 낮췄어요")
+		fps_t = 0.0
+		fps_n = 0
 
 
 func to_menu() -> void:
@@ -455,6 +503,7 @@ func on_death(f: Fighter) -> void:
 
 
 func _process(d: float) -> void:
+	_watch_fps(d)
 	_camera(d)
 	body_view.queue_redraw()
 

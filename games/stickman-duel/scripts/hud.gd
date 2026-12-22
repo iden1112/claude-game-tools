@@ -22,6 +22,8 @@ var pause_box: Control
 var result_box: Control
 var opts := {}
 var sound_btn: Button
+var gfx_btn: Button
+var toast_l: Label
 var ban := ""
 var ban_c := Color.WHITE
 var ban_t := 9.0
@@ -40,6 +42,23 @@ func _ready() -> void:
 		game.paused = false
 		refresh()], ["메뉴로 나가기", func() -> void: game.to_menu()]])
 	result_box = _center_box("", [["한 판 더", func() -> void: game.start_match(game.two_player)], ["메뉴로 나가기", func() -> void: game.to_menu()]])
+	toast_l = _label("", 22, Color("ffe9b0"))
+	toast_l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	toast_l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	toast_l.offset_top = -64
+	toast_l.offset_bottom = -24
+	toast_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_l.modulate.a = 0.0
+	add_child(toast_l)
+
+
+## 화면 아래에 잠깐 뜨는 알림
+func toast(s: String) -> void:
+	toast_l.text = s
+	toast_l.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_interval(2.5)
+	tw.tween_property(toast_l, "modulate:a", 0.0, 0.8)
 
 
 func _style(bg: Color, edge: Color, drop := 5) -> StyleBoxFlat:
@@ -119,8 +138,17 @@ func _build_menu() -> void:
 		game.sfx.muted = not game.sfx.muted
 		game.save()
 		refresh())
-	sound_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	v.add_child(sound_btn)
+	gfx_btn = _button("그래픽: 자동", Color("d9def0"), 17, func() -> void:
+		game.gfx = (game.gfx + 1) % 3
+		game.auto_low = false
+		game.apply_gfx()
+		game.save()
+		refresh())
+	var srow := HBoxContainer.new()
+	srow.add_theme_constant_override("separation", 10)
+	srow.add_child(sound_btn)
+	srow.add_child(gfx_btn)
+	v.add_child(srow)
 
 
 func _choice(v: VBoxContainer, title: String, key: String, items: Array) -> void:
@@ -168,6 +196,7 @@ func refresh() -> void:
 	pause_box.visible = game.paused
 	result_box.visible = game.state == Game.S.RESULT
 	sound_btn.text = "소리 꺼짐" if game.sfx.muted else "소리 켜짐"
+	gfx_btn.text = "그래픽: " + (["자동", "높음", "낮음"][game.gfx]) + (" (낮춤)" if game.gfx == 0 and game.low else "")
 	for k: String in opts:
 		for o: Array in opts[k]:
 			var b: Button = o[0]

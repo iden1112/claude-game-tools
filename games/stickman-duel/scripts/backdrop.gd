@@ -14,10 +14,15 @@ class Air extends Node2D:
 	var theme := 0
 	var bits: Array = []
 	var size := Vector2(1280, 720)
+	var low := false:
+		set(v):
+			if v != low:
+				low = v
+				reset(theme)
 	func reset(th: int) -> void:
 		theme = th
 		bits.clear()
-		for i in 46:
+		for i in (18 if low else 46):
 			bits.append([Vector2(randf(), randf()), randf_range(0.4, 1.0), randf() * TAU])
 	func _process(d: float) -> void:
 		size = get_viewport_rect().size
