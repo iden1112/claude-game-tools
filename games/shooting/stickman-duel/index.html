@@ -93,6 +93,15 @@ body {
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 
+<script>
+// 전체 화면일 때 Esc를 게임이 받도록 함(크롬·엣지). 전체 화면은 Esc를 2초쯤 누르고 있어야 꺼짐.
+document.addEventListener('fullscreenchange', function () {
+	var k = navigator.keyboard;
+	if (!k || !k.lock) return;
+	if (document.fullscreenElement) k.lock(['Escape']).catch(function () {});
+	else k.unlock();
+});
+</script>
 	</head>
 	<body>
 		<canvas id="canvas">
