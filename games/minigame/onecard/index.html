@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>원카드</title>
+<meta name="claude:search" content="원카드 웹 버전. 브라우저에서 바로 봇 세 명과 하는 트럼프 카드 게임이다. 초록 천 테이블에서 같은 무늬나 숫자를 내고, 2와 A와 조커로 공격하고, 한 장 남으면 원카드를 외친다. One Card, 우노와 비슷한 카드게임.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1a1a;color:#ece6d6;font:16px/1.5 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;touch-action:none}
+canvas{display:block;outline:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;text-align:center;padding:24px;background:radial-gradient(circle at 50% 42%,#163c39,#071415 75%)}
+#load[hidden],#turn[hidden]{display:none}
+h1{margin:0;color:#e3b760;font-size:48px;line-height:1.05}
+#bar{width:min(300px,70vw);height:6px;border-radius:3px;background:#0a1b1c;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#e3b760}
+#msg{margin:0;color:#93a8a3}
+#turn{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:90vw;border:1px solid #35605d;border-radius:10px;background:#0f2526;color:#ece6d6;padding:12px 18px;font:inherit}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">이 브라우저에서는 게임 화면을 그릴 수 없어요.</canvas>
+<div id="load"><h1>원카드</h1><div id="bar"><i></i></div><p id="msg" role="status">카드를 꺼내는 중</p></div>
+<button id="turn" hidden>폰을 가로로 돌리면 카드가 크게 보여요</button>
+<script src="index.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const fail = text => { $('load').hidden = false; $('bar').hidden = true; $('msg').textContent = text; };
+  const turn = $('turn');
+  const tall = matchMedia('(orientation: portrait) and (pointer: coarse)');
+  let closed = false;
+  const hint = () => { turn.hidden = closed || !tall.matches; };
+  turn.onclick = () => { closed = true; hint(); };
+  tall.addEventListener('change', hint);
+
+  const missing = Engine.getMissingFeatures({ threads: false });
+  if (missing.length) {
+    fail('이 브라우저에서는 실행할 수 없어요. 크롬이나 엣지 최신 버전으로 열어 주세요.');
+  } else {
+    const engine = new Engine({
+      args: [], canvas: $('canvas'), canvasResizePolicy: 2, executable: 'index',
+      mainPack: 'index-1.pck', experimentalVK: true, focusCanvas: true,
+      ensureCrossOriginIsolationHeaders: false,
+      fileSizes: { 'index-1.pck': 3302976, 'index.wasm': 32012415 },
+    });
+    engine.startGame({
+      onProgress(now, total) {
+        if (total > 0) $('bar').firstElementChild.style.width = Math.min(100, now / total * 100) + '%';
+        if (total > 0 && now >= total) $('msg').textContent = '카드를 섞는 중';
+      },
+    }).then(() => { $('load').hidden = true; hint(); }, err => {
+      console.error(err);
+      fail('게임을 불러오지 못했어요. 새로고침해 주세요.');
+    });
+  }
+}
+</script>
+</body>
+</html>
